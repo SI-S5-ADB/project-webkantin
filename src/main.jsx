@@ -110,7 +110,15 @@ function Foto({ id, icon, nama }) {
       alt={nama || ''}
       loading="lazy"
       onError={() => setGagal(true)}
-      style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: 'inherit', display: 'block' }}
+      style={{
+        position: 'absolute',
+        inset: 0,
+        width: '100%',
+        height: '100%',
+        objectFit: 'contain',
+        background: '#fff',
+        borderRadius: 'inherit',
+      }}
     />
   )
 }
@@ -468,7 +476,7 @@ function Dashboard({ products, setView }) {
             return (
               <div className="rank" key={x.kode}>
                 <strong>{i + 1}</strong>
-                <div className="prod-icon" style={{ background: p?.color || '#d68c55' }}>
+                <div className="prod-icon" style={{ position: 'relative', overflow: 'hidden', background: p?.color || '#d68c55' }}>
                   <Foto id={x.kode} icon={p?.icon || '🍱'} nama={x.nama} />
                 </div>
                 <div>
@@ -496,7 +504,7 @@ function Dashboard({ products, setView }) {
           </div>
           {low.map(p => (
             <div className="low-item" key={p.id}>
-              <div className="prod-icon" style={{ background: p.color }}>
+              <div className="prod-icon" style={{ position: 'relative', overflow: 'hidden', background: p.color }}>
                 <Foto id={p.id} icon={p.icon} nama={p.name || p.nama} />
               </div>
               <b>{p.name || p.nama}</b>
@@ -587,7 +595,7 @@ function POS({ products, cart, search, setSearch, addCart, changeQty, setCart, t
         <div className="product-grid">
           {list.map(p => (
             <button className="product" onClick={() => addCart(p)} key={p.id}>
-              <div className="product-img" style={{ background: p.color }}>
+              <div className="product-img" style={{ position: 'relative', overflow: 'hidden', background: p.color }}>
                 <Foto id={p.id} icon={p.icon} nama={p.name || p.nama} />
                 <span>
                   {p.stock ?? p.stok ?? 0} {p.unit || 'pcs'}
@@ -620,7 +628,7 @@ function POS({ products, cart, search, setSearch, addCart, changeQty, setCart, t
           ) : (
             cart.map(x => (
               <div className="cart-row" key={x.id}>
-                <div className="prod-icon" style={{ background: x.color }}>
+                <div className="prod-icon" style={{ position: 'relative', overflow: 'hidden', background: x.color }}>
                   <Foto id={x.id} icon={x.icon} nama={x.name || x.nama} />
                 </div>
                 <div className="cart-info">
@@ -767,7 +775,7 @@ function Products({ products, setProducts, notify }) {
                   <tr key={p.id}>
                     <td>
                       <div className="table-prod">
-                        <div className="prod-icon" style={{ background: p.color }}>
+                        <div className="prod-icon" style={{ position: 'relative', overflow: 'hidden', background: p.color }}>
                           <Foto id={p.id} icon={p.icon} nama={p.name || p.nama} />
                         </div>
                         <div>
@@ -988,7 +996,7 @@ function Opname({ products, setProducts, notify }) {
                 <tr key={p.id}>
                   <td>
                     <div className="table-prod">
-                      <div className="prod-icon" style={{ background: p.color }}>
+                      <div className="prod-icon" style={{ position: 'relative', overflow: 'hidden', background: p.color }}>
                         <Foto id={p.id} icon={p.icon} nama={p.name || p.nama} />
                       </div>
                       <b>{p.name || p.nama}</b>
