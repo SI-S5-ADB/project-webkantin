@@ -100,6 +100,21 @@ const getCategoryMeta = cat => {
   }
 }
 
+// Foto produk: file di public/img/produk/<kode>.webp. Kalau tidak ada, tampilkan emoji.
+function Foto({ id, icon, nama }) {
+  const [gagal, setGagal] = useState(false)
+  if (!id || gagal) return icon
+  return (
+    <img
+      src={`/img/produk/${id}.webp`}
+      alt={nama || ''}
+      loading="lazy"
+      onError={() => setGagal(true)}
+      style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: 'inherit', display: 'block' }}
+    />
+  )
+}
+
 function App() {
   const [view, setView] = useState('dashboard'),
     [products, setProducts] = useState([]),
@@ -454,7 +469,7 @@ function Dashboard({ products, setView }) {
               <div className="rank" key={x.kode}>
                 <strong>{i + 1}</strong>
                 <div className="prod-icon" style={{ background: p?.color || '#d68c55' }}>
-                  {p?.icon || '🍱'}
+                  <Foto id={x.kode} icon={p?.icon || '🍱'} nama={x.nama} />
                 </div>
                 <div>
                   <b>{x.nama}</b>
@@ -482,7 +497,7 @@ function Dashboard({ products, setView }) {
           {low.map(p => (
             <div className="low-item" key={p.id}>
               <div className="prod-icon" style={{ background: p.color }}>
-                {p.icon}
+                <Foto id={p.id} icon={p.icon} nama={p.name || p.nama} />
               </div>
               <b>{p.name || p.nama}</b>
               <span>
@@ -573,7 +588,7 @@ function POS({ products, cart, search, setSearch, addCart, changeQty, setCart, t
           {list.map(p => (
             <button className="product" onClick={() => addCart(p)} key={p.id}>
               <div className="product-img" style={{ background: p.color }}>
-                {p.icon}
+                <Foto id={p.id} icon={p.icon} nama={p.name || p.nama} />
                 <span>
                   {p.stock ?? p.stok ?? 0} {p.unit || 'pcs'}
                 </span>
@@ -606,7 +621,7 @@ function POS({ products, cart, search, setSearch, addCart, changeQty, setCart, t
             cart.map(x => (
               <div className="cart-row" key={x.id}>
                 <div className="prod-icon" style={{ background: x.color }}>
-                  {x.icon}
+                  <Foto id={x.id} icon={x.icon} nama={x.name || x.nama} />
                 </div>
                 <div className="cart-info">
                   <b>{x.name || x.nama}</b>
@@ -753,7 +768,7 @@ function Products({ products, setProducts, notify }) {
                     <td>
                       <div className="table-prod">
                         <div className="prod-icon" style={{ background: p.color }}>
-                          {p.icon}
+                          <Foto id={p.id} icon={p.icon} nama={p.name || p.nama} />
                         </div>
                         <div>
                           <b>{p.name || p.nama}</b>
@@ -974,7 +989,7 @@ function Opname({ products, setProducts, notify }) {
                   <td>
                     <div className="table-prod">
                       <div className="prod-icon" style={{ background: p.color }}>
-                        {p.icon}
+                        <Foto id={p.id} icon={p.icon} nama={p.name || p.nama} />
                       </div>
                       <b>{p.name || p.nama}</b>
                     </div>
