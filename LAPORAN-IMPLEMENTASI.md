@@ -31,6 +31,17 @@ Isi Bagian D (implementasi dan pengujian ulang) untuk 10 item masukan pada
   biaya operasional; kasir = dashboard, kasir; admin = semua termasuk laporan
   dan pengguna. Peran tak dikenal diperlakukan sebagai operator.
 - Halaman login tampil dan aplikasi ter-mount di dev server (tanpa error impor).
+- **Firestore Rules dipublikasikan dan diuji langsung di project `biber-food`
+  (16 Des 2026).** Uji dilakukan lewat REST API memakai token tiap peran:
+  - peran akun yang ada: `admin@gmail.com` = admin, `owner@biber.com` = admin,
+    `operator@gmail.com` = operator, `kasir@gmail.com` = kasir;
+  - kasir: baca `pengeluaran` ditolak, buat/hapus `pengeluaran` ditolak,
+    baca daftar `users` ditolak, baca `users/{uid}` sendiri boleh, baca
+    `barang` boleh, ubah peran sendiri ditolak;
+  - operator: baca + buat `pengeluaran` boleh, hapus ditolak;
+  - admin: baca + hapus `pengeluaran` boleh, baca daftar `users` boleh;
+  - tanpa login: semua ditolak (`PERMISSION_DENIED`).
+  Dokumen uji yang dibuat sudah dihapus (koleksi `pengeluaran` kembali kosong).
 
 ## Perbaikan setelah uji awal
 
@@ -42,12 +53,10 @@ Isi Bagian D (implementasi dan pengujian ulang) untuk 10 item masukan pada
 
 ## Yang belum diuji (butuh akun/data/perangkat nyata)
 
-- Login bergantian tiga akun peran dan penolakan menu terlarang.
-- Pembacaan & penulisan Firestore dengan rules baru (belum dipublikasikan).
-- CRUD barang, pengeluaran, kategori, dan peran pada data nyata.
+- Login bergantian tiga akun peran **lewat UI** dan penolakan menu terlarang di
+  aplikasi (perilaku server sudah diuji lewat REST, lihat bagian di atas).
+- CRUD barang, pengeluaran, kategori, dan peran pada data nyata lewat aplikasi.
 - Scanner USB dan kamera (isi tabel `UJI-BARKODE.md`).
-- Firestore Rules tidak bisa diuji lokal di mesin ini (emulator butuh Java,
-  tidak tersedia); verifikasi dilakukan setelah publish di Firebase Console.
 
 ## Checklist kriteria penerimaan
 
@@ -90,10 +99,9 @@ REV-010 — menunggu keputusan lingkup (lihat kajian).
 
 ## Langkah sebelum pengujian ulang
 
-1. Publish `firestore.rules` baru di Firebase Console atau
-   `firebase deploy --only firestore:rules`.
-2. Login sekali dengan akun owner, lalu set `users/{uid}.role = "admin"` di
-   Firebase Console (akun baru otomatis tercatat sebagai Operator).
-3. Buat akun uji kasir dan operator, login masing-masing sekali, lalu atur
-   perannya dari menu Pengguna.
-4. Siapkan barang dengan `barcode` terisi untuk uji scanner.
+1. ~~Publish `firestore.rules`~~ — sudah dipublikasikan ke `biber-food`
+   (16 Des 2026, `firebase deploy --only firestore:rules`).
+2. Peran akun sudah terisi di `users/{uid}` (`admin@gmail.com` dan
+   `owner@biber.com` = admin, `operator@gmail.com` = operator,
+   `kasir@gmail.com` = kasir); akun baru otomatis tercatat sebagai Operator.
+3. Siapkan barang dengan `barcode` terisi untuk uji scanner.
