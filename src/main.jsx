@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { collection, getDocs, orderBy, query } from 'firebase/firestore'
 import { db } from './firebase'
@@ -50,6 +50,7 @@ import {
   ReceiptText,
   Pencil,
   UsersRound,
+  ScanLine,
 } from 'lucide-react'
 import './style.css'
 
@@ -553,9 +554,82 @@ function Stat({ icon, label, value, delta, tone = '' }) {
   )
 }
 
+// REV-008: pemindaian lewat kamera untuk barcode 1D (EAN-13, Code 128, dll)
+// maupun 2D (QR). API BarcodeDetector hanya tersedia di sebagian browser
+// (Chrome/Edge/Android). Scanner USB tetap bekerja tanpa modal ini.
+function ScanKamera({ close, onKode }) {
+  const video = useRef(null)
+  const [pesan, setPesan] = useState('Menyiapkan kamera...')
+  const [format, setFormat] = useState([])
+
+  useEffect(() => {
+    let stream = null
+    let timer = null
+    let selesai = false
+
+    ;(async () => {
+      if (!('BarcodeDetector' in window)) {
+        setPesan('Browser ini belum mendukung pemindaian kamera. Pakai Chrome/Edge terbaru atau scanner USB.')
+        return
+      }
+      try {
+        setFormat(await window.BarcodeDetector.getSupportedFormats())
+      } catch {
+        setFormat([])
+      }
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } })
+      } catch (err) {
+        setPesan('Kamera tidak dapat diakses: ' + err.message)
+        return
+      }
+      video.current.srcObject = stream
+      await video.current.play().catch(() => {})
+      setPesan('Arahkan kamera ke barcode atau QR...')
+      const det = new window.BarcodeDetector()
+      timer = setInterval(async () => {
+        if (selesai || !video.current) return
+        try {
+          const hasil = await det.detect(video.current)
+          if (hasil.length) {
+            selesai = true
+            setPesan(`Terbaca ${hasil[0].format}: ${hasil[0].rawValue}`)
+            onKode(hasil[0].rawValue)
+          }
+        } catch {
+          // frame belum siap: coba lagi pada interval berikutnya
+        }
+      }, 400)
+    })()
+
+    return () => {
+      selesai = true
+      clearInterval(timer)
+      if (stream) stream.getTracks().forEach(t => t.stop())
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  return (
+    <Modal title="Scan barcode / QR dengan kamera" close={close}>
+      <div style={{ position: 'relative', borderRadius: 12, overflow: 'hidden', background: '#111', minHeight: 190 }}>
+        <video ref={video} playsInline muted style={{ width: '100%', display: 'block' }} />
+      </div>
+      <p style={{ margin: '12px 0 0', fontSize: 13 }}>{pesan}</p>
+      {format.length > 0 && (
+        <p className="modal-note">Format yang didukung perangkat ini: {format.join(', ')}</p>
+      )}
+      <p className="modal-note">
+        Barcode 2D hanya terbaca bila kamera/scanner mendukungnya (scanner USB 1D tidak bisa membaca QR).
+      </p>
+    </Modal>
+  )
+}
+
 function POS({ products, cart, search, setSearch, addCart, changeQty, setCart, total, complete, notify }) {
   const [paid, setPaid] = useState(50000),
-    [cat, setCat] = useState('Semua')
+    [cat, setCat] = useState('Semua'),
+    [scanKamera, setScanKamera] = useState(false)
 
   // REV-007: scanner USB bertindak seperti keyboard (mengetik kode lalu Enter).
   const produkDariKode = kode => {
@@ -638,8 +712,8 @@ function POS({ products, cart, search, setSearch, addCart, changeQty, setCart, t
               }}
             />
           </div>
-          <button className="scan" onClick={() => notify('Scanner USB: pindai langsung di halaman kasir, kode akan masuk keranjang otomatis.')}>
-            ⌘ Scan barcode
+          <button className="scan" onClick={() => setScanKamera(true)}>
+            <ScanLine size={17} /> Scan barcode
           </button>
         </div>
         <div className="chips">
@@ -739,6 +813,15 @@ function POS({ products, cart, search, setSearch, addCart, changeQty, setCart, t
           </p>
         </div>
       </div>
+      {scanKamera && (
+        <ScanKamera
+          close={() => setScanKamera(false)}
+          onKode={kode => {
+            pindai(kode)
+            setScanKamera(false)
+          }}
+        />
+      )}
     </section>
   )
 }
