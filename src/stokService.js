@@ -121,3 +121,14 @@ export async function simpanBarangBaru(b) {
     tx.set(doc(db, 'barang', b.kode), { ...b, aktif: true, createdAt: serverTimestamp() })
   })
 }
+
+// Edit barang yang sudah ada: update dokumen barang/{kode} yang sama, bukan membuat ID baru.
+// Stok tidak ikut diubah di sini (lewat Barang Masuk / Stok Opname).
+export async function simpanEditBarang(kode, data) {
+  await tulis(async tx => {
+    const ref = doc(db, 'barang', kode)
+    const snap = await tx.get(ref)
+    if (!snap.exists()) throw new Error('Barang tidak ditemukan')
+    tx.update(ref, { ...data, updatedAt: serverTimestamp() })
+  })
+}

@@ -4,7 +4,7 @@ import { collection, getDocs, orderBy, query } from 'firebase/firestore'
 import { db } from './firebase'
 import { getAuth, onAuthStateChanged, signOut, updateProfile } from 'firebase/auth'
 import Login from './Login'
-import { simpanPenjualan, simpanBarangMasuk, simpanOpname, simpanBarangBaru } from './stokService'
+import { simpanPenjualan, simpanBarangMasuk, simpanOpname, simpanBarangBaru, simpanEditBarang } from './stokService'
 import {
   useRingkasan,
   useTransaksiTerbaru,
@@ -45,6 +45,7 @@ import {
   Menu,
   UserRound,
   ReceiptText,
+  Pencil,
 } from 'lucide-react'
 import './style.css'
 
@@ -689,6 +690,8 @@ function POS({ products, cart, search, setSearch, addCart, changeQty, setCart, t
 function Products({ products, setProducts, notify }) {
   const [query, setQuery] = useState('')
   const [show, setShow] = useState(false)
+  const [edit, setEdit] = useState(null)
+  const [duplikat, setDuplikat] = useState(null)
   const [form, setForm] = useState({
     name: '',
     category: 'Makanan',
@@ -699,46 +702,99 @@ function Products({ products, setProducts, notify }) {
     unit: 'pcs',
   })
 
+  const bukaTambah = () => {
+    setEdit(null)
+    setDuplikat(null)
+    setForm({ name: '', category: 'Makanan', buy: '', sell: '', stock: '', min: '', unit: 'pcs' })
+    setShow(true)
+  }
+
+  // REV-002: modal edit terisi data lama; simpan menimpa dokumen barang/{kode} yang sama
+  const bukaEdit = p => {
+    setEdit(p)
+    setDuplikat(null)
+    setForm({
+      name: p.name || p.nama || '',
+      category: p.category || p.kategori || 'Lainnya',
+      buy: String(p.buy ?? p.hargaModal ?? 0),
+      sell: String(p.sell ?? p.hargaJual ?? 0),
+      stock: String(p.stock ?? p.stok ?? 0),
+      min: String(p.min ?? p.batasMinimal ?? 0),
+      unit: p.unit || 'pcs',
+    })
+    setShow(true)
+  }
+
+  const tutup = () => {
+    setShow(false)
+    setEdit(null)
+    setDuplikat(null)
+  }
+
   const save = async () => {
-    if (!form.name || !form.sell) return notify('Nama dan harga jual wajib diisi')
-    const meta = getCategoryMeta(form.category)
-    const newId = 'SKU-' + Date.now()
+    const nama = form.name.trim()
+    if (!nama || !form.sell) return notify('Nama dan harga jual wajib diisi')
+
+    if (!edit) {
+      // Peringatkan bila nama sudah ada (tanpa membedakan huruf besar-kecil)
+      const kembar = products.find(p => (p.name || p.nama || '').trim().toLowerCase() === nama.toLowerCase())
+      if (kembar) return setDuplikat(kembar)
+    }
+
+    const data = {
+      nama,
+      kategori: form.category,
+      hargaModal: +form.buy || 0,
+      hargaJual: +form.sell || 0,
+      batasMinimal: +form.min || 0,
+      unit: form.unit || 'pcs',
+    }
     try {
-      await simpanBarangBaru({
-        kode: newId,
-        nama: form.name,
-        kategori: form.category,
-        hargaModal: +form.buy,
-        hargaJual: +form.sell,
-        batasMinimal: +form.min,
-        stok: +form.stock,
-      })
+      if (edit) {
+        await simpanEditBarang(edit.id, data)
+        setProducts(ps =>
+          ps.map(p =>
+            p.id === edit.id
+              ? {
+                  ...p,
+                  ...data,
+                  name: nama,
+                  category: data.kategori,
+                  buy: data.hargaModal,
+                  sell: data.hargaJual,
+                  min: data.batasMinimal,
+                }
+              : p
+          )
+        )
+        notify('Perubahan barang berhasil disimpan')
+      } else {
+        const kode = 'SKU-' + Date.now()
+        const meta = getCategoryMeta(data.kategori)
+        await simpanBarangBaru({ kode, ...data, stok: +form.stock || 0 })
+        setProducts(ps => [
+          {
+            ...data,
+            id: kode,
+            kode,
+            name: nama,
+            category: data.kategori,
+            buy: data.hargaModal,
+            sell: data.hargaJual,
+            stock: +form.stock || 0,
+            min: data.batasMinimal,
+            color: meta.color,
+            icon: meta.icon,
+          },
+          ...ps,
+        ])
+        notify('Barang baru berhasil ditambahkan')
+      }
     } catch (err) {
       console.error('Gagal menyimpan barang:', err)
       return notify('Gagal menyimpan barang: ' + err.message)
     }
-    setProducts([
-      {
-        ...form,
-        id: newId,
-        kode: newId,
-        nama: form.name,
-        kategori: form.category,
-        buy: +form.buy,
-        sell: +form.sell,
-        stock: +form.stock,
-        min: +form.min,
-        hargaModal: +form.buy,
-        hargaJual: +form.sell,
-        stok: +form.stock,
-        batasMinimal: +form.min,
-        color: meta.color,
-        icon: meta.icon,
-      },
-      ...products,
-    ])
-    setShow(false)
-    notify('Barang baru berhasil ditambahkan')
+    tutup()
   }
 
   return (
@@ -748,7 +804,7 @@ function Products({ products, setProducts, notify }) {
           <Search size={19} />
           <input placeholder="Cari nama atau kode barang" value={query} onChange={e => setQuery(e.target.value)} />
         </div>
-        <button className="primary" onClick={() => setShow(true)}>
+        <button className="primary" onClick={bukaTambah}>
           <Plus size={18} /> Tambah barang
         </button>
       </div>
@@ -772,7 +828,7 @@ function Products({ products, setProducts, notify }) {
                 const stock = p.stock ?? p.stok ?? 0
                 const min = p.min ?? p.batasMinimal ?? 0
                 return (
-                  <tr key={p.id}>
+                  <tr key={p.id} className="row-click" onClick={() => bukaEdit(p)}>
                     <td>
                       <div className="table-prod">
                         <div className="prod-icon" style={{ position: 'relative', overflow: 'hidden', background: p.color }}>
@@ -801,7 +857,18 @@ function Products({ products, setProducts, notify }) {
                         {stock <= min ? 'Menipis' : 'Tersedia'}
                       </span>
                     </td>
-                    <td>•••</td>
+                    <td>
+                      <button
+                        className="edit-btn"
+                        title="Edit barang"
+                        onClick={e => {
+                          e.stopPropagation()
+                          bukaEdit(p)
+                        }}
+                      >
+                        <Pencil size={15} />
+                      </button>
+                    </td>
                   </tr>
                 )
               })}
@@ -809,13 +876,13 @@ function Products({ products, setProducts, notify }) {
         </table>
       </div>
       {show && (
-        <Modal title="Tambah data barang" close={() => setShow(false)}>
+        <Modal title={edit ? 'Edit data barang' : 'Tambah data barang'} close={tutup}>
           <div className="form-grid">
             {[
               ['name', 'Nama barang'],
               ['buy', 'Harga beli'],
               ['sell', 'Harga jual'],
-              ['stock', 'Stok awal'],
+              ...(edit ? [] : [['stock', 'Stok awal']]),
               ['min', 'Batas minimum'],
               ['unit', 'Satuan'],
             ].map(([key, label]) => (
@@ -837,8 +904,29 @@ function Products({ products, setProducts, notify }) {
               </select>
             </label>
           </div>
+          {duplikat && (
+            <div className="peringatan">
+              <p>
+                Barang <b>{duplikat.name || duplikat.nama}</b> sudah ada. Menambah barang baru akan membuat data
+                duplikat.
+              </p>
+              <div>
+                <button type="button" className="ghost" onClick={() => bukaEdit(duplikat)}>
+                  Edit yang ada
+                </button>
+                <button type="button" className="ghost" onClick={() => setDuplikat(null)}>
+                  Ubah nama
+                </button>
+              </div>
+            </div>
+          )}
+          {edit && (
+            <p className="modal-note">
+              Stok tidak diubah dari form ini. Gunakan Barang Masuk atau Stok Opname bila stok berubah.
+            </p>
+          )}
           <button className="primary save" onClick={save}>
-            Simpan barang
+            {edit ? 'Simpan perubahan' : 'Simpan barang'}
           </button>
         </Modal>
       )}
