@@ -53,17 +53,23 @@ Isi Bagian D (implementasi dan pengujian ulang) untuk 10 item masukan pada
 
 ## Yang belum diuji (butuh akun/data/perangkat nyata)
 
-- Login bergantian tiga akun peran **lewat UI** dan penolakan menu terlarang di
-  aplikasi (perilaku server sudah diuji lewat REST, lihat bagian di atas).
+- Login bergantian tiga akun peran **lewat form password** (uji per peran sudah
+  dilakukan lewat token Firebase; form login hanya diuji manual oleh pengguna).
 - CRUD barang, pengeluaran, kategori, dan peran pada data nyata lewat aplikasi.
 - Scanner USB dan kamera (isi tabel `UJI-BARKODE.md`).
 
 ## Checklist kriteria penerimaan
 
-REV-001
-- [ ] Login dengan akun tiap peran berhasil.
-- [ ] Menu hanya tampil sesuai izin peran.
-- [ ] Akses langsung ke halaman terlarang ditolak.
+REV-001 (diuji 16 Des 2026 di build `feat/revisi-client`, login token Firebase
+per peran, bukan form password)
+- [x] Login dengan akun tiap peran berhasil — kasir@gmail.com, operator@gmail.com,
+      admin@gmail.com/owner@biber.com; badge header menampilkan peran akun.
+- [x] Menu hanya tampil sesuai izin peran — kasir: Dashboard, Kasir; operator:
+      + Data Barang, Barang Masuk, Stok Opname, Biaya Operasional; admin: + Laporan
+      Keuangan, Pengguna.
+- [x] Akses langsung ke halaman terlarang ditolak — kasir klik "Kelola stok"
+      menampilkan kartu "Akses ditolak" yang menetap (dicek pada 1,5 s dan 3,5 s)
+      plus tombol "Kembali ke Dashboard".
 
 REV-002
 - [ ] Cari produk yang sudah ada, buka datanya, ubah dan simpan.
@@ -73,10 +79,13 @@ REV-003
 - [ ] Input tanggal, keterangan, dan nominal pengeluaran.
 - [ ] Data tersimpan dan muncul di rekap periode yang tepat.
 
-REV-004
-- [ ] Laporan menampilkan penjualan kotor, diskon, HPP, keuntungan kotor,
-      biaya operasional, keuntungan bersih.
-- [ ] Keuntungan bersih = keuntungan kotor − biaya operasional.
+REV-004 (diuji 16 Des 2026 lewat halaman Laporan Keuangan akun admin)
+- [x] Laporan menampilkan penjualan kotor, diskon, HPP, keuntungan kotor,
+      biaya operasional, keuntungan bersih — data uji: omzet 5.000, HPP 3.600,
+      operasional 10.000.
+- [x] Keuntungan bersih = keuntungan kotor − biaya operasional — tampil
+      "Keuntungan kotor Rp 1.400", "Biaya operasional (Rp 10.000)",
+      "Keuntungan bersih -Rp 8.600".
 
 REV-005
 - [x] Kategori Sales tersedia untuk barang titipan (diverifikasi di kode).
