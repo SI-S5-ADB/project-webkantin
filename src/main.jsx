@@ -165,6 +165,7 @@ function App() {
             stock: item.stok ?? item.stock ?? 0,
             min: item.batasMinimal ?? item.min ?? 0,
             unit: item.unit || 'pcs',
+            barcode: item.barcode || '',
             color: item.color || meta.color,
             icon: item.icon || meta.icon,
           }
@@ -346,6 +347,7 @@ function App() {
             setCart={setCart}
             total={total}
             complete={complete}
+            notify={notify}
           />
         )}
         {view === 'products' && boleh(role, 'products') && (
@@ -551,9 +553,55 @@ function Stat({ icon, label, value, delta, tone = '' }) {
   )
 }
 
-function POS({ products, cart, search, setSearch, addCart, changeQty, setCart, total, complete }) {
+function POS({ products, cart, search, setSearch, addCart, changeQty, setCart, total, complete, notify }) {
   const [paid, setPaid] = useState(50000),
     [cat, setCat] = useState('Semua')
+
+  // REV-007: scanner USB bertindak seperti keyboard (mengetik kode lalu Enter).
+  const produkDariKode = kode => {
+    const c = String(kode || '').trim().toLowerCase()
+    if (!c) return null
+    return (
+      products.find(
+        x => String(x.barcode || '').toLowerCase() === c || String(x.kode || x.id).toLowerCase() === c
+      ) || null
+    )
+  }
+
+  const pindai = kode => {
+    const p = produkDariKode(kode)
+    if (!p) return notify(`Barcode ${kode} tidak dikenali`)
+    addCart(p)
+    notify(`${p.name || p.nama} masuk keranjang`)
+  }
+
+  // Tangkap ketikan scanner tanpa merebut kolom yang sedang fokus
+  useEffect(() => {
+    let buf = ''
+    let timer = null
+    const onKey = e => {
+      const tag = document.activeElement?.tagName
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return
+      if (e.ctrlKey || e.altKey || e.metaKey) return
+      if (e.key === 'Enter') {
+        if (buf) pindai(buf)
+        buf = ''
+        return
+      }
+      if (e.key.length === 1) {
+        buf += e.key
+        clearTimeout(timer)
+        timer = setTimeout(() => {
+          buf = ''
+        }, 400)
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      clearTimeout(timer)
+    }
+  })
 
   const categories = useMemo(() => {
     const list = ['Semua']
@@ -581,9 +629,18 @@ function POS({ products, cart, search, setSearch, addCart, changeQty, setCart, t
               placeholder="Cari nama atau kode barang..."
               value={search}
               onChange={e => setSearch(e.target.value)}
+              onKeyDown={e => {
+                if (e.key === 'Enter' && produkDariKode(search)) {
+                  e.preventDefault()
+                  pindai(search)
+                  setSearch('')
+                }
+              }}
             />
           </div>
-          <button className="scan">⌘ Scan barcode</button>
+          <button className="scan" onClick={() => notify('Scanner USB: pindai langsung di halaman kasir, kode akan masuk keranjang otomatis.')}>
+            ⌘ Scan barcode
+          </button>
         </div>
         <div className="chips">
           {categories.map(x => (
@@ -701,12 +758,13 @@ function Products({ products, setProducts, notify }) {
     stock: '',
     min: '',
     unit: 'pcs',
+    barcode: '',
   })
 
   const bukaTambah = () => {
     setEdit(null)
     setDuplikat(null)
-    setForm({ name: '', category: 'Makanan', buy: '', sell: '', stock: '', min: '', unit: 'pcs' })
+    setForm({ name: '', category: 'Makanan', buy: '', sell: '', stock: '', min: '', unit: 'pcs', barcode: '' })
     setShow(true)
   }
 
@@ -722,6 +780,7 @@ function Products({ products, setProducts, notify }) {
       stock: String(p.stock ?? p.stok ?? 0),
       min: String(p.min ?? p.batasMinimal ?? 0),
       unit: p.unit || 'pcs',
+      barcode: p.barcode || '',
     })
     setShow(true)
   }
@@ -767,6 +826,7 @@ function Products({ products, setProducts, notify }) {
       hargaJual: +form.sell || 0,
       batasMinimal: +form.min || 0,
       unit: form.unit || 'pcs',
+      barcode: form.barcode.trim(),
     }
     try {
       if (edit) {
@@ -904,6 +964,7 @@ function Products({ products, setProducts, notify }) {
               ...(edit ? [] : [['stock', 'Stok awal']]),
               ['min', 'Batas minimum'],
               ['unit', 'Satuan'],
+              ['barcode', 'Barcode (opsional)'],
             ].map(([key, label]) => (
               <label key={key}>
                 {label}
