@@ -21,16 +21,17 @@ export function awalPeriode(jenis, sekarang = new Date()) {
   return d
 }
 
-// Jumlahkan dokumen ringkasan harian
+// Jumlahkan dokumen ringkasan harian (operasional = biaya di luar HPP)
 export function jumlahRingkasan(docs) {
   return docs.reduce(
     (a, d) => ({
       omzet: a.omzet + (d.omzet || 0),
       hpp: a.hpp + (d.hpp || 0),
+      operasional: a.operasional + (d.operasional || 0),
       transaksi: a.transaksi + (d.transaksi || 0),
       item: a.item + (d.item || 0),
     }),
-    { omzet: 0, hpp: 0, transaksi: 0, item: 0 }
+    { omzet: 0, hpp: 0, operasional: 0, transaksi: 0, item: 0 }
   )
 }
 
@@ -115,10 +116,22 @@ export const kodeTrx = t => '#' + t.id.slice(0, 8).toUpperCase()
 // Unduh CSV ringkasan per hari (pemisah ';' supaya rapi di Excel Indonesia)
 export function unduhCsv(docs, namaFile) {
   const esc = v => '"' + String(v ?? '').replace(/"/g, '""') + '"'
-  const baris = [['Tanggal', 'Transaksi', 'Item', 'Omzet', 'HPP', 'Laba'].map(esc).join(';')]
+  const baris = [
+    ['Tanggal', 'Transaksi', 'Item', 'Omzet', 'HPP', 'Operasional', 'Laba kotor', 'Laba bersih'].map(esc).join(';'),
+  ]
   for (const d of docs) {
+    const kotor = (d.omzet || 0) - (d.hpp || 0)
     baris.push(
-      [d.tanggal, d.transaksi || 0, d.item || 0, d.omzet || 0, d.hpp || 0, (d.omzet || 0) - (d.hpp || 0)]
+      [
+        d.tanggal,
+        d.transaksi || 0,
+        d.item || 0,
+        d.omzet || 0,
+        d.hpp || 0,
+        d.operasional || 0,
+        kotor,
+        kotor - (d.operasional || 0),
+      ]
         .map(esc)
         .join(';')
     )
