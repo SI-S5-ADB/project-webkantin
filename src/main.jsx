@@ -1312,6 +1312,8 @@ function Reports() {
 
   const total = useMemo(() => jumlahRingkasan(ring.data), [ring.data])
   const laba = total.omzet - total.hpp
+  const operasional = total.operasional || 0
+  const bersih = laba - operasional
   const grafik = useMemo(
     () => kelompokRingkasan(ring.data, periode, dari, sekarang),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1353,7 +1355,12 @@ function Reports() {
       </div>
       {ring.error && <p style={{ color: '#c0392b' }}>Gagal memuat data laporan: {ring.error}</p>}
       <div className="stat-grid">
-        <Stat icon={<WalletCards />} label="Total omzet" value={format(total.omzet)} delta={`${total.item} item terjual`} />
+        <Stat
+          icon={<WalletCards />}
+          label="Total omzet"
+          value={format(total.omzet)}
+          delta={`${total.item} item · ${total.transaksi} transaksi`}
+        />
         <Stat
           icon={<PackageSearch />}
           label="Harga pokok penjualan"
@@ -1370,9 +1377,9 @@ function Reports() {
         />
         <Stat
           icon={<ReceiptText />}
-          label="Transaksi"
-          value={String(total.transaksi)}
-          delta={`Rata-rata ${format(total.transaksi ? Math.round(total.omzet / total.transaksi) : 0)}`}
+          label="Keuntungan bersih"
+          value={format(bersih)}
+          delta={`Operasional ${format(operasional)}`}
           tone="orange"
         />
       </div>
@@ -1417,8 +1424,10 @@ function Reports() {
             ['Diskon transaksi', format(0)],
             ['Harga pokok penjualan', `(${format(total.hpp)})`],
             ['Keuntungan kotor', format(laba)],
-          ].map((r, i) => (
-            <div className={i === 3 ? 'finance-total' : ''} key={r[0]}>
+            ['Biaya operasional', `(${format(operasional)})`],
+            ['Keuntungan bersih', format(bersih)],
+          ].map((r, i, semua) => (
+            <div className={i === semua.length - 1 ? 'finance-total' : ''} key={r[0]}>
               <span>{r[0]}</span>
               <b>{r[1]}</b>
             </div>
