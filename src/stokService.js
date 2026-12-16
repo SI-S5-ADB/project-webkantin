@@ -1,5 +1,9 @@
 import { db } from './firebase'
 import { collection, doc, runTransaction, increment, serverTimestamp } from 'firebase/firestore'
+import { getAuth } from 'firebase/auth'
+
+const pad = n => String(n).padStart(2, '0')
+const kunciHari = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
 
 let sibuk = false
 
@@ -30,6 +34,20 @@ export async function simpanPenjualan(keranjang, bayar) {
   const trxRef = doc(collection(db, 'transaksi'))
   const refs = keranjang.map(i => doc(db, 'barang', i.id))
 
+  // Ringkasan harian: Dashboard/Laporan cukup membaca dokumen ini (hemat kuota baca)
+  const sekarang = new Date()
+  const hppTotal = keranjang.reduce((s, i) => s + (i.buy ?? i.hargaModal ?? 0) * i.qty, 0)
+  const itemTotal = keranjang.reduce((s, i) => s + i.qty, 0)
+  const produk = {}
+  keranjang.forEach(i => {
+    produk[i.id] = {
+      nama: i.name || i.nama || '',
+      qty: increment(i.qty),
+      omzet: increment((i.sell ?? i.hargaJual ?? 0) * i.qty),
+    }
+  })
+  const ringkasanRef = doc(db, 'ringkasanHarian', kunciHari(sekarang))
+
   await tulis(async tx => {
     const snaps = await Promise.all(refs.map(r => tx.get(r)))
     snaps.forEach((snap, idx) => {
@@ -41,6 +59,7 @@ export async function simpanPenjualan(keranjang, bayar) {
     tx.set(trxRef, {
       waktu: serverTimestamp(),
       metode: 'tunai',
+      kasir: getAuth().currentUser?.email || '',
       total,
       bayar,
       kembalian: bayar - total,
@@ -53,6 +72,19 @@ export async function simpanPenjualan(keranjang, bayar) {
       })),
     })
     keranjang.forEach((i, idx) => tx.update(refs[idx], { stok: increment(-i.qty) }))
+    tx.set(
+      ringkasanRef,
+      {
+        tanggal: kunciHari(sekarang),
+        omzet: increment(total),
+        hpp: increment(hppTotal),
+        transaksi: increment(1),
+        item: increment(itemTotal),
+        jam: { [pad(sekarang.getHours())]: { omzet: increment(total), hpp: increment(hppTotal) } },
+        produk,
+      },
+      { merge: true }
+    )
   })
 }
 
@@ -87,5 +119,101 @@ export async function simpanOpname(daftar) {
 export async function simpanBarangBaru(b) {
   await tulis(async tx => {
     tx.set(doc(db, 'barang', b.kode), { ...b, aktif: true, createdAt: serverTimestamp() })
+  })
+}
+
+// Tambah kategori sendiri (REV-006): disimpan di pengaturan/kategori agar
+// kategori yang sama tersedia di semua perangkat.
+export async function simpanKategoriBaru(nama) {
+  await tulis(async tx => {
+    const ref = doc(db, 'pengaturan', 'kategori')
+    const snap = await tx.get(ref)
+    const daftar = snap.exists() ? snap.data().daftar || [] : []
+    if (daftar.some(k => String(k).toLowerCase() === nama.toLowerCase())) {
+      throw new Error('Kategori sudah ada')
+    }
+    tx.set(ref, { daftar: [...daftar, nama] }, { merge: true })
+  })
+}
+// Pengeluaran operasional (REV-003): catat biaya di luar HPP.
+// Ringkasan harian ikut disesuaikan dalam transaksi yang sama, jadi Laporan
+// tetap membaca satu dokumen per hari.
+const ringkasanRef = tanggal => doc(db, 'ringkasanHarian', tanggal)
+
+async function ubahRingkasan(tx, tanggal, nominal) {
+  tx.set(ringkasanRef(tanggal), { tanggal, operasional: increment(nominal) }, { merge: true })
+}
+
+export async function simpanPengeluaran({ tanggal, keterangan, nominal }) {
+  const nilai = Math.round(nominal)
+  await tulis(async tx => {
+    tx.set(doc(collection(db, 'pengeluaran')), {
+      tanggal,
+      keterangan,
+      nominal: nilai,
+      dibuatOleh: getAuth().currentUser?.email || '',
+      waktu: serverTimestamp(),
+    })
+    ubahRingkasan(tx, tanggal, nilai)
+  })
+}
+
+// Edit pengeluaran: kalau tanggal pindah, ringkasan tanggal lama dikurangi
+// dan ringkasan tanggal baru ditambah.
+export async function ubahPengeluaran(id, { tanggal, keterangan, nominal }) {
+  const nilai = Math.round(nominal)
+  const ref = doc(db, 'pengeluaran', id)
+  await tulis(async tx => {
+    const snap = await tx.get(ref)
+    if (!snap.exists()) throw new Error('Pengeluaran tidak ditemukan')
+    const lama = snap.data()
+    tx.update(ref, { tanggal, keterangan, nominal: nilai })
+    if (lama.tanggal !== tanggal) {
+      ubahRingkasan(tx, lama.tanggal, -(lama.nominal || 0))
+      ubahRingkasan(tx, tanggal, nilai)
+    } else if (nilai !== (lama.nominal || 0)) {
+      ubahRingkasan(tx, tanggal, nilai - (lama.nominal || 0))
+    }
+  })
+}
+
+export async function hapusPengeluaran(id) {
+  const ref = doc(db, 'pengeluaran', id)
+  await tulis(async tx => {
+    const snap = await tx.get(ref)
+    if (!snap.exists()) throw new Error('Pengeluaran tidak ditemukan')
+    const lama = snap.data()
+    tx.delete(ref)
+    ubahRingkasan(tx, lama.tanggal, -(lama.nominal || 0))
+  })
+}
+
+// Peran akun (REV-001): dokumen users/{uid} dipakai aplikasi dan Firestore Rules.
+export async function daftarkanPengguna({ uid, email, nama }) {
+  await tulis(async tx => {
+    const ref = doc(db, 'users', uid)
+    const snap = await tx.get(ref)
+    if (snap.exists()) return
+    tx.set(ref, { email, nama, role: 'operator', waktu: serverTimestamp() })
+  })
+}
+
+export async function simpanPeranPengguna(uid, role) {
+  await tulis(async tx => {
+    const ref = doc(db, 'users', uid)
+    const snap = await tx.get(ref)
+    if (!snap.exists()) throw new Error('Pengguna tidak ditemukan')
+    tx.update(ref, { role })
+  })
+}
+
+// Edit barang yang sudah ada: update dokumen barang/{kode} yang sama, bukan membuat ID baru.
+// Stok tidak ikut diubah di sini (lewat Barang Masuk / Stok Opname).
+export async function simpanEditBarang(kode, data) {
+  await tulis(async tx => {
+    const ref = doc(db, 'barang', kode)
+    const snap = await tx.get(ref)
+    if (!snap.exists()) throw new Error('Barang tidak ditemukan')
+    tx.update(ref, { ...data, updatedAt: serverTimestamp() })
   })
 }
