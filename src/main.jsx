@@ -96,6 +96,8 @@ const getCategoryMeta = cat => {
       return { color: '#9dd9e6', icon: '🧊' }
     case 'Olahan':
       return { color: '#805a48', icon: '🍲' }
+    case 'Sales':
+      return { color: '#c9a2e0', icon: '🏷️' }
     default:
       return { color: '#d68c55', icon: '🍱' }
   }
@@ -898,7 +900,7 @@ function Products({ products, setProducts, notify }) {
             <label>
               Jenis barang
               <select value={form.category} onChange={e => setForm({ ...form, category: e.target.value })}>
-                {['Makanan', 'Minuman', 'Snack', 'Gorengan', 'Jajanan Pasar', 'Beku', 'Olahan', 'Lainnya'].map(x => (
+                {['Makanan', 'Minuman', 'Snack', 'Gorengan', 'Jajanan Pasar', 'Beku', 'Olahan', 'Sales', 'Lainnya'].map(x => (
                   <option key={x}>{x}</option>
                 ))}
               </select>
