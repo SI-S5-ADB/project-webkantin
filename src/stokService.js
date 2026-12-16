@@ -135,6 +135,59 @@ export async function simpanKategoriBaru(nama) {
     tx.set(ref, { daftar: [...daftar, nama] }, { merge: true })
   })
 }
+// Pengeluaran operasional (REV-003): catat biaya di luar HPP.
+// Ringkasan harian ikut disesuaikan dalam transaksi yang sama, jadi Laporan
+// tetap membaca satu dokumen per hari.
+const ringkasanRef = tanggal => doc(db, 'ringkasanHarian', tanggal)
+
+async function ubahRingkasan(tx, tanggal, nominal) {
+  tx.set(ringkasanRef(tanggal), { tanggal, operasional: increment(nominal) }, { merge: true })
+}
+
+export async function simpanPengeluaran({ tanggal, keterangan, nominal }) {
+  const nilai = Math.round(nominal)
+  await tulis(async tx => {
+    tx.set(doc(collection(db, 'pengeluaran')), {
+      tanggal,
+      keterangan,
+      nominal: nilai,
+      dibuatOleh: getAuth().currentUser?.email || '',
+      waktu: serverTimestamp(),
+    })
+    ubahRingkasan(tx, tanggal, nilai)
+  })
+}
+
+// Edit pengeluaran: kalau tanggal pindah, ringkasan tanggal lama dikurangi
+// dan ringkasan tanggal baru ditambah.
+export async function ubahPengeluaran(id, { tanggal, keterangan, nominal }) {
+  const nilai = Math.round(nominal)
+  const ref = doc(db, 'pengeluaran', id)
+  await tulis(async tx => {
+    const snap = await tx.get(ref)
+    if (!snap.exists()) throw new Error('Pengeluaran tidak ditemukan')
+    const lama = snap.data()
+    tx.update(ref, { tanggal, keterangan, nominal: nilai })
+    if (lama.tanggal !== tanggal) {
+      ubahRingkasan(tx, lama.tanggal, -(lama.nominal || 0))
+      ubahRingkasan(tx, tanggal, nilai)
+    } else if (nilai !== (lama.nominal || 0)) {
+      ubahRingkasan(tx, tanggal, nilai - (lama.nominal || 0))
+    }
+  })
+}
+
+export async function hapusPengeluaran(id) {
+  const ref = doc(db, 'pengeluaran', id)
+  await tulis(async tx => {
+    const snap = await tx.get(ref)
+    if (!snap.exists()) throw new Error('Pengeluaran tidak ditemukan')
+    const lama = snap.data()
+    tx.delete(ref)
+    ubahRingkasan(tx, lama.tanggal, -(lama.nominal || 0))
+  })
+}
+
 // Edit barang yang sudah ada: update dokumen barang/{kode} yang sama, bukan membuat ID baru.
 // Stok tidak ikut diubah di sini (lewat Barang Masuk / Stok Opname).
 export async function simpanEditBarang(kode, data) {
