@@ -57,8 +57,7 @@ service cloud.firestore {
     }
     // REV-003: pengeluaran operasional
     match /pengeluaran/{id} {
-      allow read: if masuk();
-      allow create, update: if masuk() && peranSaya() in ['operator', 'admin'];
+      allow read, create, update: if masuk() && peranSaya() in ['operator', 'admin'];
       allow delete: if admin();
     }
     // REV-006: daftar kategori tambahan (pengaturan/kategori)
