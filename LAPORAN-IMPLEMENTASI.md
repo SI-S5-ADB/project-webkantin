@@ -32,6 +32,14 @@ Isi Bagian D (implementasi dan pengujian ulang) untuk 10 item masukan pada
   dan pengguna. Peran tak dikenal diperlakukan sebagai operator.
 - Halaman login tampil dan aplikasi ter-mount di dev server (tanpa error impor).
 
+## Perbaikan setelah uji awal
+
+- `5a8a367` — klik menu terlarang tidak lagi langsung di-redirect; kartu
+  "Akses ditolak" tetap tampil sampai pengguna menekan "Kembali ke Dashboard"
+  (redirect hanya saat peran akun berubah).
+- `bdef7a5` — `pengeluaran` hanya bisa dibaca operator/admin; kasir tidak lagi
+  punya izin baca koleksi biaya operasional.
+
 ## Yang belum diuji (butuh akun/data/perangkat nyata)
 
 - Login bergantian tiga akun peran dan penolakan menu terlarang.
