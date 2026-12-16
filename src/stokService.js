@@ -122,6 +122,19 @@ export async function simpanBarangBaru(b) {
   })
 }
 
+// Tambah kategori sendiri (REV-006): disimpan di pengaturan/kategori agar
+// kategori yang sama tersedia di semua perangkat.
+export async function simpanKategoriBaru(nama) {
+  await tulis(async tx => {
+    const ref = doc(db, 'pengaturan', 'kategori')
+    const snap = await tx.get(ref)
+    const daftar = snap.exists() ? snap.data().daftar || [] : []
+    if (daftar.some(k => String(k).toLowerCase() === nama.toLowerCase())) {
+      throw new Error('Kategori sudah ada')
+    }
+    tx.set(ref, { daftar: [...daftar, nama] }, { merge: true })
+  })
+}
 // Edit barang yang sudah ada: update dokumen barang/{kode} yang sama, bukan membuat ID baru.
 // Stok tidak ikut diubah di sini (lewat Barang Masuk / Stok Opname).
 export async function simpanEditBarang(kode, data) {

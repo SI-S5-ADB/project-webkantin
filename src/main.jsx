@@ -4,7 +4,8 @@ import { collection, getDocs, orderBy, query } from 'firebase/firestore'
 import { db } from './firebase'
 import { getAuth, onAuthStateChanged, signOut, updateProfile } from 'firebase/auth'
 import Login from './Login'
-import { simpanPenjualan, simpanBarangMasuk, simpanOpname, simpanBarangBaru, simpanEditBarang } from './stokService'
+import { simpanPenjualan, simpanBarangMasuk, simpanOpname, simpanBarangBaru, simpanEditBarang, simpanKategoriBaru } from './stokService'
+import { getCategoryMeta, useKategori, validasiKategori } from './kategori'
 import {
   useRingkasan,
   useTransaksiTerbaru,
@@ -79,29 +80,6 @@ const nav = [
   { id: 'opname', text: 'Stok Opname', icon: ClipboardCheck },
   { id: 'reports', text: 'Laporan Keuangan', icon: BarChart3 },
 ]
-
-const getCategoryMeta = cat => {
-  switch (cat) {
-    case 'Makanan':
-      return { color: '#f8bd49', icon: '🍜' }
-    case 'Minuman':
-      return { color: '#ff8f65', icon: '🧋' }
-    case 'Gorengan':
-      return { color: '#eea374', icon: '🍢' }
-    case 'Snack':
-      return { color: '#e9cc9b', icon: '🥨' }
-    case 'Jajanan Pasar':
-      return { color: '#ce7152', icon: '🍡' }
-    case 'Beku':
-      return { color: '#9dd9e6', icon: '🧊' }
-    case 'Olahan':
-      return { color: '#805a48', icon: '🍲' }
-    case 'Sales':
-      return { color: '#c9a2e0', icon: '🏷️' }
-    default:
-      return { color: '#d68c55', icon: '🍱' }
-  }
-}
 
 // Foto produk: file di public/img/produk/<kode>.webp. Kalau tidak ada, tampilkan emoji.
 function Foto({ id, icon, nama }) {
@@ -690,10 +668,12 @@ function POS({ products, cart, search, setSearch, addCart, changeQty, setCart, t
 }
 
 function Products({ products, setProducts, notify }) {
+  const kategori = useKategori()
   const [query, setQuery] = useState('')
   const [show, setShow] = useState(false)
   const [edit, setEdit] = useState(null)
   const [duplikat, setDuplikat] = useState(null)
+  const [kategoriBaru, setKategoriBaru] = useState('')
   const [form, setForm] = useState({
     name: '',
     category: 'Makanan',
@@ -731,6 +711,24 @@ function Products({ products, setProducts, notify }) {
     setShow(false)
     setEdit(null)
     setDuplikat(null)
+    setKategoriBaru('')
+  }
+
+  // REV-006: pengguna mengetik kategori sendiri, disimpan untuk semua perangkat
+  const tambahKategori = async () => {
+    const nama = kategoriBaru.trim()
+    const pesan = validasiKategori(nama, kategori.daftar)
+    if (pesan) return notify(pesan)
+    try {
+      await simpanKategoriBaru(nama)
+    } catch (err) {
+      console.error('Gagal menambah kategori:', err)
+      return notify('Gagal menambah kategori: ' + err.message)
+    }
+    kategori.tambahLokal(nama)
+    setForm(f => ({ ...f, category: nama }))
+    setKategoriBaru('')
+    notify(`Kategori ${nama} ditambahkan`)
   }
 
   const save = async () => {
@@ -900,11 +898,22 @@ function Products({ products, setProducts, notify }) {
             <label>
               Jenis barang
               <select value={form.category} onChange={e => setForm({ ...form, category: e.target.value })}>
-                {['Makanan', 'Minuman', 'Snack', 'Gorengan', 'Jajanan Pasar', 'Beku', 'Olahan', 'Sales', 'Lainnya'].map(x => (
+                {kategori.daftar.map(x => (
                   <option key={x}>{x}</option>
                 ))}
               </select>
             </label>
+          </div>
+          <div className="kategori-baru">
+            <input
+              placeholder="Kategori baru (mis. Frozen Food)"
+              value={kategoriBaru}
+              onChange={e => setKategoriBaru(e.target.value)}
+              onKeyDown={e => e.key === 'Enter' && (e.preventDefault(), tambahKategori())}
+            />
+            <button type="button" className="ghost" onClick={tambahKategori}>
+              Tambah kategori
+            </button>
           </div>
           {duplikat && (
             <div className="peringatan">
