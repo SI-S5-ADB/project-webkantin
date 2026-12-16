@@ -188,6 +188,25 @@ export async function hapusPengeluaran(id) {
   })
 }
 
+// Peran akun (REV-001): dokumen users/{uid} dipakai aplikasi dan Firestore Rules.
+export async function daftarkanPengguna({ uid, email, nama }) {
+  await tulis(async tx => {
+    const ref = doc(db, 'users', uid)
+    const snap = await tx.get(ref)
+    if (snap.exists()) return
+    tx.set(ref, { email, nama, role: 'operator', waktu: serverTimestamp() })
+  })
+}
+
+export async function simpanPeranPengguna(uid, role) {
+  await tulis(async tx => {
+    const ref = doc(db, 'users', uid)
+    const snap = await tx.get(ref)
+    if (!snap.exists()) throw new Error('Pengguna tidak ditemukan')
+    tx.update(ref, { role })
+  })
+}
+
 // Edit barang yang sudah ada: update dokumen barang/{kode} yang sama, bukan membuat ID baru.
 // Stok tidak ikut diubah di sini (lewat Barang Masuk / Stok Opname).
 export async function simpanEditBarang(kode, data) {

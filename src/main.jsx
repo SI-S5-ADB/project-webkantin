@@ -4,9 +4,10 @@ import { collection, getDocs, orderBy, query } from 'firebase/firestore'
 import { db } from './firebase'
 import { getAuth, onAuthStateChanged, signOut, updateProfile } from 'firebase/auth'
 import Login from './Login'
-import { simpanPenjualan, simpanBarangMasuk, simpanOpname, simpanBarangBaru, simpanEditBarang, simpanKategoriBaru, simpanPengeluaran, ubahPengeluaran, hapusPengeluaran } from './stokService'
+import { simpanPenjualan, simpanBarangMasuk, simpanOpname, simpanBarangBaru, simpanEditBarang, simpanKategoriBaru, simpanPengeluaran, ubahPengeluaran, hapusPengeluaran, simpanPeranPengguna } from './stokService'
 import { getCategoryMeta, useKategori, validasiKategori } from './kategori'
 import { usePengeluaran, totalPengeluaran } from './pengeluaran'
+import { LABEL_PERAN, PERAN, boleh, usePeran, useDaftarPengguna } from './peran'
 import {
   useRingkasan,
   useTransaksiTerbaru,
@@ -48,6 +49,7 @@ import {
   UserRound,
   ReceiptText,
   Pencil,
+  UsersRound,
 } from 'lucide-react'
 import './style.css'
 
@@ -81,6 +83,7 @@ const nav = [
   { id: 'opname', text: 'Stok Opname', icon: ClipboardCheck },
   { id: 'expenses', text: 'Biaya Operasional', icon: WalletCards },
   { id: 'reports', text: 'Laporan Keuangan', icon: BarChart3 },
+  { id: 'users', text: 'Pengguna', icon: UsersRound },
 ]
 
 // Foto produk: file di public/img/produk/<kode>.webp. Kalau tidak ada, tampilkan emoji.
@@ -111,7 +114,6 @@ function App() {
     [products, setProducts] = useState([]),
     [cart, setCart] = useState([]),
     [search, setSearch] = useState(''),
-    [role, setRole] = useState('Operator'),
     [toast, setToast] = useState(''),
     [loading, setLoading] = useState(true),
     [user, setUser] = useState(null),
@@ -119,6 +121,10 @@ function App() {
     [now, setNow] = useState(new Date()),
     [profilNama, setProfilNama] = useState(''),
     [editProfil, setEditProfil] = useState(false)
+
+  // Peran dari akun login (users/{uid}), bukan dropdown manual
+  const peran = usePeran(user)
+  const role = peran.role
 
   useEffect(() => {
     const unsub = onAuthStateChanged(getAuth(), u => {
@@ -178,12 +184,17 @@ function App() {
     setTimeout(() => setToast(''), 3500)
   }
 
-  const access = item =>
-    role === 'Admin'
-      ? ['dashboard', 'reports'].includes(item.id)
-      : role === 'Kasir'
-      ? ['dashboard', 'pos'].includes(item.id)
-      : true
+  const access = item => boleh(role, item.id)
+
+  // View terlarang ditutup: kalau peran berubah, kembali ke dashboard
+  useEffect(() => {
+    if (!peran.loading && !boleh(role, view)) setView('dashboard')
+  }, [role, peran.loading, view])
+
+  useEffect(() => {
+    if (peran.baru) notify('Akun ini memakai peran Operator. Admin dapat mengubah peran di menu Pengguna.')
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [peran.baru])
 
   const addCart = p => {
     const stock = p.stock ?? p.stok ?? 0
@@ -253,22 +264,18 @@ function App() {
         </div>
         <p className="nav-label">MENU UTAMA</p>
         <nav>
-          {nav.map(n => {
-            const Icon = n.icon
-            const enabled = access(n)
-            return (
-              <button
-                key={n.id}
-                disabled={!enabled}
-                onClick={() => setView(n.id)}
-                className={view === n.id ? 'active' : ''}
-              >
-                <Icon size={19} />
-                {n.text}
-                {n.id === 'incoming' && <em>3</em>}
-              </button>
-            )
-          })}
+          {nav
+            .filter(n => access(n))
+            .map(n => {
+              const Icon = n.icon
+              return (
+                <button key={n.id} onClick={() => setView(n.id)} className={view === n.id ? 'active' : ''}>
+                  <Icon size={19} />
+                  {n.text}
+                  {n.id === 'incoming' && <em>3</em>}
+                </button>
+              )
+            })}
         </nav>
         <div className="sidebar-bottom">
           <button onClick={() => setEditProfil(true)}>
@@ -281,7 +288,7 @@ function App() {
             <div className="avatar">{inisial(namaTampil)}</div>
             <div>
               <b>{namaTampil}</b>
-              <span>{role}</span>
+              <span>{LABEL_PERAN[role]}</span>
             </div>
             <ChevronDown size={15} />
           </div>
@@ -311,22 +318,24 @@ function App() {
               <Bell size={20} />
               <i />
             </button>
-            <select
-              value={role}
-              onChange={e => {
-                setRole(e.target.value)
-                setView(e.target.value === 'Admin' ? 'reports' : e.target.value === 'Kasir' ? 'pos' : 'dashboard')
-              }}
-            >
-              <option>Operator</option>
-              <option>Kasir</option>
-              <option>Admin</option>
-            </select>
+            <span className="role-badge" title="Peran mengikuti akun yang login">
+              {peran.loading ? 'Memuat peran...' : LABEL_PERAN[role]}
+            </span>
           </div>
         </header>
         {loading && <div style={{ padding: '16px 28px', color: '#666', fontSize: 14 }}>Memuat data produk...</div>}
-        {view === 'dashboard' && <Dashboard products={products} setView={setView} />}
-        {view === 'pos' && (
+        {!boleh(role, view) && (
+          <section className="content">
+            <div className="card" style={{ padding: 28 }}>
+              <h3>Akses ditolak</h3>
+              <p style={{ margin: '8px 0 0', color: '#666' }}>
+                Peran {LABEL_PERAN[role]} tidak memiliki izin untuk membuka halaman ini.
+              </p>
+            </div>
+          </section>
+        )}
+        {view === 'dashboard' && boleh(role, 'dashboard') && <Dashboard products={products} setView={setView} />}
+        {view === 'pos' && boleh(role, 'pos') && (
           <POS
             products={products}
             cart={cart}
@@ -339,11 +348,18 @@ function App() {
             complete={complete}
           />
         )}
-        {view === 'products' && <Products products={products} setProducts={setProducts} notify={notify} />}
-        {view === 'incoming' && <Incoming products={products} setProducts={setProducts} notify={notify} />}
-        {view === 'opname' && <Opname products={products} setProducts={setProducts} notify={notify} />}
-        {view === 'expenses' && <Expenses notify={notify} />}
-        {view === 'reports' && <Reports />}
+        {view === 'products' && boleh(role, 'products') && (
+          <Products products={products} setProducts={setProducts} notify={notify} />
+        )}
+        {view === 'incoming' && boleh(role, 'incoming') && (
+          <Incoming products={products} setProducts={setProducts} notify={notify} />
+        )}
+        {view === 'opname' && boleh(role, 'opname') && (
+          <Opname products={products} setProducts={setProducts} notify={notify} />
+        )}
+        {view === 'expenses' && boleh(role, 'expenses') && <Expenses notify={notify} />}
+        {view === 'reports' && boleh(role, 'reports') && <Reports />}
+        {view === 'users' && boleh(role, 'users') && <Pengguna notify={notify} saya={user.uid} />}
       </main>
       {editProfil && (
         <ProfilModal
@@ -1485,6 +1501,90 @@ function Reports() {
           </tbody>
         </table>
       </div>
+    </section>
+  )
+}
+
+// REV-001: admin mengatur peran akun. Peran ini yang dibaca aplikasi dan
+// dipakai Firestore Rules, jadi tidak bisa diakali dari sisi tampilan.
+function Pengguna({ notify, saya }) {
+  const daftar = useDaftarPengguna(true)
+  const [draft, setDraft] = useState({})
+
+  const simpan = async u => {
+    const role = draft[u.id] || u.role || 'operator'
+    try {
+      await simpanPeranPengguna(u.id, role)
+    } catch (err) {
+      console.error('Gagal mengubah peran:', err)
+      return notify('Gagal mengubah peran: ' + err.message)
+    }
+    daftar.muatUlang()
+    notify(`Peran ${u.nama || u.email} diubah menjadi ${LABEL_PERAN[role]}`)
+  }
+
+  return (
+    <section className="content">
+      <div className="feature-title">
+        <div className="feature-icon purple">
+          <UsersRound />
+        </div>
+        <div>
+          <h2>Pengguna & peran</h2>
+          <p>Peran menentukan menu yang bisa dibuka dan juga dibatasi di Firestore Rules.</p>
+        </div>
+      </div>
+      {daftar.error && <p style={{ color: '#c0392b' }}>Gagal memuat pengguna: {daftar.error}</p>}
+      <div className="card table-card">
+        <table>
+          <thead>
+            <tr>
+              <th>NAMA</th>
+              <th>EMAIL</th>
+              <th>PERAN</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {daftar.data.length === 0 && (
+              <tr>
+                <td colSpan={4} style={{ textAlign: 'center', padding: 24, color: '#999' }}>
+                  {daftar.loading ? 'Memuat data...' : 'Belum ada akun yang tercatat. Akun akan tercatat setelah login.'}
+                </td>
+              </tr>
+            )}
+            {daftar.data.map(u => {
+              const role = draft[u.id] || u.role || 'operator'
+              return (
+                <tr key={u.id}>
+                  <td>
+                    <b>{u.nama || '-'}</b>
+                    {u.id === saya && <span className="tag" style={{ marginLeft: 8 }}>Akun ini</span>}
+                  </td>
+                  <td>{u.email || '-'}</td>
+                  <td>
+                    <select value={role} onChange={e => setDraft({ ...draft, [u.id]: e.target.value })}>
+                      {PERAN.map(p => (
+                        <option value={p} key={p}>
+                          {LABEL_PERAN[p]}
+                        </option>
+                      ))}
+                    </select>
+                  </td>
+                  <td>
+                    <button className="ghost" disabled={role === (u.role || 'operator')} onClick={() => simpan(u)}>
+                      Simpan
+                    </button>
+                  </td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+      </div>
+      <p style={{ fontSize: 12, color: '#7e8882', marginTop: 12 }}>
+        Akun baru otomatis tercatat sebagai Operator saat pertama kali masuk. Ubah perannya di tabel ini.
+      </p>
     </section>
   )
 }
