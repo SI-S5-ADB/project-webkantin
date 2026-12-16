@@ -188,10 +188,14 @@ function App() {
 
   const access = item => boleh(role, item.id)
 
-  // View terlarang ditutup: kalau peran berubah, kembali ke dashboard
+  // View terlarang ditutup: kartu "Akses ditolak" ditampilkan, bukan di-redirect
+  // supaya penolakan terlihat. Redirect hanya saat peran akun berubah.
+  const roleAwal = useRef('')
   useEffect(() => {
-    if (!peran.loading && !boleh(role, view)) setView('dashboard')
-  }, [role, peran.loading, view])
+    if (roleAwal.current && roleAwal.current !== role && !boleh(role, view)) setView('dashboard')
+    roleAwal.current = role
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [role])
 
   useEffect(() => {
     if (peran.baru) notify('Akun ini memakai peran Operator. Admin dapat mengubah peran di menu Pengguna.')
@@ -330,9 +334,12 @@ function App() {
           <section className="content">
             <div className="card" style={{ padding: 28 }}>
               <h3>Akses ditolak</h3>
-              <p style={{ margin: '8px 0 0', color: '#666' }}>
+              <p style={{ margin: '8px 0 14px', color: '#666' }}>
                 Peran {LABEL_PERAN[role]} tidak memiliki izin untuk membuka halaman ini.
               </p>
+              <button className="ghost" onClick={() => setView('dashboard')}>
+                Kembali ke Dashboard
+              </button>
             </div>
           </section>
         )}
