@@ -2,8 +2,10 @@ import { useState } from 'react'
 import {
   createUserWithEmailAndPassword,
   getAuth,
+  GoogleAuthProvider,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
+  signInWithPopup,
   updateProfile,
 } from 'firebase/auth'
 import { Eye, EyeOff } from 'lucide-react'
@@ -26,6 +28,18 @@ const pesanError = code => {
       return 'Terlalu banyak percobaan. Coba lagi beberapa menit lagi'
     case 'auth/network-request-failed':
       return 'Koneksi internet bermasalah'
+    // Masuk dengan Google (GoogleAuthProvider + signInWithPopup)
+    case 'auth/popup-closed-by-user':
+    case 'auth/cancelled-popup-request':
+      return 'Jendela masuk Google ditutup. Coba lagi bila ingin memakai akun Google'
+    case 'auth/popup-blocked':
+      return 'Jendela masuk Google diblokir browser. Izinkan popup untuk situs ini, lalu coba lagi'
+    case 'auth/operation-not-allowed':
+      return 'Masuk dengan Google belum diaktifkan untuk aplikasi ini. Hubungi admin'
+    case 'auth/unauthorized-domain':
+      return 'Alamat situs ini belum diizinkan untuk masuk dengan Google. Hubungi admin'
+    case 'auth/account-exists-with-different-credential':
+      return 'Email ini sudah terdaftar dengan kata sandi. Masuk dengan email dan kata sandi, atau pakai "Lupa kata sandi"'
     default:
       return 'Gagal memproses. Coba lagi'
   }
@@ -47,9 +61,37 @@ const s = {
   button: { padding: 12, border: 0, borderRadius: 10, background: '#d68c55', color: '#fff', fontSize: 16, fontWeight: 700, cursor: 'pointer' },
   error: { color: '#c0392b', fontSize: 14, margin: 0 },
   info: { color: '#2f6b4f', fontSize: 14, margin: 0 },
+  pemisah: { display: 'flex', alignItems: 'center', gap: 10, color: '#a89c90', fontSize: 12 },
+  garis: { flex: 1, height: 1, background: '#ecdfd1' },
+  google: {
+    display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, padding: 11,
+    border: '1px solid #e0d3c4', borderRadius: 10, background: '#fff', color: '#3c332c',
+    fontSize: 15, fontWeight: 600, cursor: 'pointer',
+  },
   linkRow: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, fontSize: 13 },
   link: { background: 'none', border: 0, padding: 0, color: '#b06b38', fontSize: 13, fontWeight: 600, cursor: 'pointer', textAlign: 'left' },
 }
+
+const GoogleMark = () => (
+  <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
+    <path
+      fill="#EA4335"
+      d="M24 9.5c3.5 0 6.6 1.2 9 3.5l6.7-6.7C35.6 2.6 30.2 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.8 6.1C12.3 13.4 17.6 9.5 24 9.5z"
+    />
+    <path
+      fill="#4285F4"
+      d="M46.1 24.5c0-1.6-.1-2.8-.4-4.1H24v8.1h12.5c-.3 2.1-1.6 5.2-4.6 7.3l7.6 5.9c4.4-4.1 6.6-10.1 6.6-17.2z"
+    />
+    <path
+      fill="#FBBC05"
+      d="M10.4 28.7A14.5 14.5 0 0 1 9.6 24c0-1.6.3-3.2.8-4.7l-7.8-6.1A24 24 0 0 0 0 24c0 3.9.9 7.5 2.6 10.8l7.8-6.1z"
+    />
+    <path
+      fill="#34A853"
+      d="M24 48c6.2 0 11.5-2 15.5-5.6l-7.6-5.9c-2 1.4-4.7 2.4-7.9 2.4-6.4 0-11.7-3.9-13.6-9.3l-7.8 6.1C6.5 42.6 14.6 48 24 48z"
+    />
+  </svg>
+)
 
 export default function Login() {
   const [mode, setMode] = useState('masuk') // masuk | daftar | lupa
@@ -77,6 +119,38 @@ export default function Login() {
       // berhasil: onAuthStateChanged di main.jsx otomatis menampilkan aplikasi
     } catch (err) {
       setError(pesanError(err.code))
+      setLoading(false)
+    }
+  }
+
+  // Masuk dengan Google. Akun baru langsung dicatat di users/{uid} dengan role
+  // "menunggu" lewat daftarkanPengguna, jadi alurnya sama dengan daftar manual:
+  // halaman "Menunggu persetujuan admin" sampai admin memilih peran.
+  async function masukGoogle() {
+    setError('')
+    setInfo('')
+    setLoading(true)
+    try {
+      const provider = new GoogleAuthProvider()
+      provider.setCustomParameters({ prompt: 'select_account' })
+      const cred = await signInWithPopup(getAuth(), provider)
+      const u = cred.user
+      const nama = u.displayName || (u.email || '').split('@')[0]
+      try {
+        await daftarkanPengguna({ uid: u.uid, email: u.email || '', nama })
+      } catch (err) {
+        // Dokumen gagal ditulis: usePeran di main.jsx akan mencoba membuatnya lagi.
+        console.error('Gagal mencatat pengguna Google:', err)
+      }
+    } catch (err) {
+      if (err.code === 'auth/account-exists-with-different-credential') {
+        const email = err.customData?.email || ''
+        setError(
+          `Email ${email} sudah terdaftar dengan kata sandi. Silakan masuk dengan email dan kata sandi, atau pakai "Lupa kata sandi".`
+        )
+      } else {
+        setError(pesanError(err.code))
+      }
       setLoading(false)
     }
   }
@@ -169,6 +243,19 @@ export default function Login() {
         <button style={s.button} type="submit" disabled={loading}>
           {loading ? 'Memproses...' : tombol}
         </button>
+
+        {mode === 'masuk' && (
+          <>
+            <div style={s.pemisah}>
+              <span style={s.garis} />
+              atau
+              <span style={s.garis} />
+            </div>
+            <button type="button" style={s.google} onClick={masukGoogle} disabled={loading}>
+              <GoogleMark /> Masuk dengan Google
+            </button>
+          </>
+        )}
 
         <div style={s.linkRow}>
           {mode === 'masuk' ? (
