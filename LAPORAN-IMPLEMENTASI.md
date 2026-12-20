@@ -157,6 +157,52 @@ Bukti uji (build produksi setelah deploy rules + hosting):
 - Akun uji `qa.daftar…`, `qa.rules…`, `qa.poll…` beserta dokumen `users`-nya
   sudah dihapus; `users` kembali 4 akun (admin, operator, kasir, owner).
 
+## Lonceng notifikasi header (20 Des 2026)
+
+Ikon lonceng di header sekarang tombol dropdown (`Lonceng` di `main.jsx`,
+data di `src/notifikasi.js`):
+
+- **Stok menipis/habis** (semua peran): ringkasan angka "N barang stok habis"
+  (atau "N barang stok menipis") + 5 barang teratas yang paling kritis.
+  Dihitung dari daftar `barang` yang sudah dimuat App — tanpa query baru.
+- **Akun menunggu persetujuan** (hanya admin): jumlah akun ber-role `menunggu`
+  dari daftar `users` yang sudah dimuat untuk menu Pengguna; query `users`
+  memang hanya dijalankan saat peran admin (rules: baca daftar users = admin).
+- **Barang masuk belum diproses** (hanya admin/operator): query
+  `pergerakanStok` dengan `diproses == false`, dibatasi 50 dokumen, tanpa
+  index tambahan; kasir tidak menjalankan query ini dan rules juga menolak
+  baca `pergerakanStok` untuk kasir.
+- Klik item pindah halaman (stok → Data Barang, atau Dashboard untuk kasir
+  yang tidak berhak membuka Data Barang; akun → Pengguna; barang masuk →
+  Barang Masuk). Panel menutup saat item diklik, klik di luar, atau Escape.
+- Titik merah hanya tampil bila ada minimal satu peringatan.
+- Status "diproses": `simpanBarangMasuk` menulis `diproses: false`; halaman
+  Barang Masuk punya tabel "Menunggu diproses" dengan tombol **Tandai
+  diproses** / **Tandai semua** (`tandaiBarangMasukDiproses`, satu transaksi).
+  Dokumen lama tanpa field `diproses` dianggap sudah diproses (tidak ikut
+  dihitung), jadi data lama tidak membanjiri lonceng.
+- Badge angka pada menu Barang Masuk tidak lagi hardcode `3`; mengikuti jumlah
+  barang masuk yang belum diproses.
+
+Bukti uji (prod build, emulasi desktop; data uji disiapkan lalu dihapus):
+- Admin: titik merah tampil, panel berisi 3 item — "135 barang stok habis" +
+  5 nama teratas, "1 akun menunggu persetujuan", "2 barang masuk belum
+  diproses". Klik item stok → halaman Data Barang dan panel tertutup; klik di
+  luar dan Escape juga menutup.
+- Kasir: panel hanya berisi peringatan stok (tanpa akun/barang masuk), tidak
+  ada error console (tidak ada query users/pergerakanStok yang ditolak).
+  Klik item stok masuk ke Dashboard, bukan "Akses ditolak" — celah ini ketemu
+  saat uji dan sudah diperbaiki.
+- Operator: panel berisi stok + "1 barang masuk belum diproses", tanpa item
+  akun; menandai diproses dari halaman Barang Masuk berhasil (toast, tabel
+  kosong, item lonceng hilang).
+- Tandai satu per dokumen dan "Tandai semua" sama-sama menurunkan angka di
+  tabel dan lonceng (2 → 1 → 0).
+- `firestore.rules`: baca `pergerakanStok` dipersempit ke admin/operator
+  (sebelumnya termasuk kasir); tidak ada perubahan izin lain.
+- Dokumen uji (`pergerakanStok` qa-masuk-*) dan akun uji `qa-pending` sudah
+  dihapus.
+
 ## Yang belum diuji (butuh akun/data/perangkat nyata)
 
 - Isian form login dengan klik manual (kredensial sudah diverifikasi lewat

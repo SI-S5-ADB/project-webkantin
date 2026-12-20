@@ -62,6 +62,7 @@ src/
   pengeluaran.js  baca pengeluaran operasional
   kategori.js     daftar kategori + validasi
   peran.js        matriks izin menu + hook peran akun
+  notifikasi.js   isi lonceng: ringkasan stok + barang masuk belum diproses
   firebase.js     inisialisasi Firebase dari env
 ```
 
