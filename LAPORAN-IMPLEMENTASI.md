@@ -203,6 +203,46 @@ Bukti uji (prod build, emulasi desktop; data uji disiapkan lalu dihapus):
 - Dokumen uji (`pergerakanStok` qa-masuk-*) dan akun uji `qa-pending` sudah
   dihapus.
 
+## Masuk dengan Google (20 Des 2026)
+
+- Tombol **Masuk dengan Google** di `Login.jsx`, di bawah tombol Masuk dengan
+  pemisah "atau"; hanya tampil pada mode masuk (bukan Daftar/Lupa sandi).
+  Memakai `GoogleAuthProvider` + `signInWithPopup`, dengan
+  `prompt: 'select_account'` supaya pengguna bisa memilih akun.
+- Login pertama: `cred.user` → `daftarkanPengguna({ uid, email, nama })` menulis
+  `users/{uid}` dengan role `menunggu`, nama dari `displayName` Google dan
+  email dari akun Google. Bila dokumen gagal ditulis, `usePeran` di
+  `main.jsx` membuatnya lagi saat aplikasi dimuat.
+- Alur sesudahnya sama: halaman "Menunggu persetujuan admin" sampai admin
+  memilih peran di menu Pengguna. Admin yang menekan tombol ini langsung masuk
+  dengan perannya sendiri (dokumen tidak ditimpa).
+- `firestore.rules` **tidak diubah**: aturan `users` create (role `menunggu`,
+  email = email token) sudah cukup untuk akun Google.
+- Pesan error bahasa Indonesia:
+  - popup ditutup pengguna (`auth/popup-closed-by-user`,
+    `auth/cancelled-popup-request`) → "Jendela masuk Google ditutup. Coba lagi
+    bila ingin memakai akun Google";
+  - popup diblokir (`auth/popup-blocked`) → "…diblokir browser. Izinkan popup
+    untuk situs ini, lalu coba lagi";
+  - email sudah terdaftar dengan metode lain
+    (`auth/account-exists-with-different-credential`) → "Email <email> sudah
+    terdaftar dengan kata sandi…" (email diambil dari `err.customData.email`);
+  - provider belum aktif (`auth/operation-not-allowed`) dan domain belum
+    diizinkan (`auth/unauthorized-domain`) juga punya pesan sendiri.
+
+Bukti uji:
+- Provider `google.com` aktif di project `biber-food` (probe REST
+  `accounts:signInWithIdp` dengan token bohong dijawab `INVALID_IDP_RESPONSE`,
+  bukan `OPERATION_NOT_ALLOWED`).
+- Halaman masuk produksi menampilkan urutan: Masuk → "atau" → Masuk dengan
+  Google → tautan Daftar/Lupa sandi; tidak ada error console.
+- Klik tombol di browser otomasi (popup selalu diblokir di mode headless)
+  memunculkan pesan "Jendela masuk Google diblokir browser…" — jalur error
+  `auth/popup-blocked` terbukti sampai layar.
+- **Belum diuji**: login Google sungguhan (butuh akun Google dan popup nyata);
+  jalur `popup-closed-by-user` dan `account-exists-with-different-credential`
+  baru terverifikasi lewat pemetaan kode.
+
 ## Yang belum diuji (butuh akun/data/perangkat nyata)
 
 - Isian form login dengan klik manual (kredensial sudah diverifikasi lewat
