@@ -91,8 +91,14 @@ aturan `@media(max-width:700px)` di `style.css` mati dan aplikasi tampil
 diperkecil seperti desktop. Setelah `meta viewport` ditambahkan,
 `innerWidth` = 390, sidebar tersembunyi, tombol menu HP muncul, dan
 `scrollWidth` = 390 (tidak ada geser horizontal). Perbaikan: `1629e74`
-(`index.html` + `public/favicon.svg`); build ulang lulus dan hash JS tidak
-berubah, tetapi **perbaikan ini baru aktif di produksi setelah deploy ulang**.
+(`index.html` + `public/favicon.svg`). Sudah dideploy ulang ke hosting
+(`firebase deploy --only hosting`, 20 Des 2026) dan diverifikasi di
+`https://biber-food.web.app` dengan emulasi layar 390×844: `lang` = id,
+`meta viewport` ada, `innerWidth` 390, `scrollWidth` 390, sidebar
+`display:none`, tombol menu HP `flex`, halaman Kasir satu kolom dengan grid
+produk 2 kolom (138 barang), dan tabel Data Barang menggeser di dalam kartu
+(674 px di kartu 352 px) tanpa menggeser halaman. Hash `assets/index-B65c-Noi.js`
+tetap sama karena yang berubah hanya `index.html`.
 
 Catatan anomali `transaksi` kosong: `ringkasanHarian` (18 Nov, 19 Nov, 16 Des)
 berisi omzet/transaksi, tetapi koleksi `transaksi` 0 dokumen. `seed/seed.mjs`
