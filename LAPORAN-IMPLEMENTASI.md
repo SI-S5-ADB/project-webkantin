@@ -108,6 +108,55 @@ ringkasan adalah sisa penjualan nyata yang dokumen transaksinya sudah dihapus,
 bukan bug aplikasi — dampaknya hanya daftar "Transaksi terbaru" di Laporan
 kosong sampai ada penjualan baru.
 
+## Pendaftaran akun, persetujuan admin, dan lupa kata sandi (20 Des 2026)
+
+Di luar daftar 10 revisi client, atas permintaan pemilik aplikasi:
+
+- Halaman **Daftar** (nama, email, kata sandi) di `Login.jsx`. Pendaftaran
+  memakai `createUserWithEmailAndPassword` + `updateProfile` (nama tampil) lalu
+  `daftarkanPengguna` menulis `users/{uid}` dengan `role: "menunggu"`.
+- Peran baru `menunggu`: tidak punya menu (`IZIN_MENU.menunggu = []`) dan
+  aplikasi hanya menampilkan halaman "Menunggu persetujuan admin" (nama, email,
+  tombol Keluar, dan "Periksa status sekarang"). Halaman memeriksa ulang tiap
+  20 detik, jadi setelah admin menyetujui akun langsung masuk tanpa reload.
+  Peran kosong/tak dikenal juga diperlakukan sebagai `menunggu`.
+- Menu **Pengguna**: akun `menunggu` tampil dengan badge "Menunggu" dan tombol
+  **Setujui**; admin memilih peran (default Operator) lalu menyimpan. Jumlah
+  akun menunggu tampil di subjudul halaman.
+- Tombol **Keluar** ditambahkan di header (ikon gembok keluar) selain tombol
+  Keluar yang sudah ada di sidebar dan di halaman tunggu.
+- **Lupa kata sandi**: tautan di halaman masuk mengirim email pengaturan ulang
+  (`sendPasswordResetEmail`) dan menampilkan pesan konfirmasi.
+- `firestore.rules`:
+  - `users` create hanya boleh `role == 'menunggu'` dan `email` sama dengan
+    email token; update/delete tetap hanya admin;
+  - semua `allow read: if masuk()` di luar `users` diganti `staf()`
+    (admin/operator/kasir): `barang`, `transaksi`, `pergerakanStok`,
+    `ringkasanHarian`, `pengaturan`;
+  - `pengeluaran` tidak dilonggarkan: baca/tulis tetap operator+admin, hapus
+    admin.
+
+Bukti uji (build produksi setelah deploy rules + hosting):
+- Daftar lewat form: akun `qa.daftar…` dibuat, `users/{uid}` = `role menunggu`,
+  aplikasi menampilkan halaman tunggu.
+- Rules per peran (REST dengan token tiap akun): `menunggu` ditolak di
+  `barang`, `transaksi`, `pengeluaran`, `pengaturan` (403) tetapi boleh membaca
+  `users/{uid}` sendiri; `kasir` boleh `barang/transaksi/ringkasanHarian/
+  pergerakanStok/pengaturan`, tetap **ditolak** di `pengeluaran` dan `users`;
+  `operator` boleh `pengeluaran`, ditolak di `users`; `admin` boleh semuanya.
+- Create `users` dengan role `operator`/`kasir`/`admin` atau email tidak cocok
+  token ditolak 403; role `menunggu` dengan email cocok diterima (200).
+- Persetujuan lewat UI: akun menunggu → badge "Menunggu" → pilih Kasir →
+  Setujui → `users/{uid}.role` = `kasir`, dan akun itu masuk dengan badge
+  Kasir serta menu Dashboard + Kasir saja.
+- Uji polling: akun `qa.poll…` di halaman tunggu, disetujui sebagai Operator
+  dari sesi admin lain, lalu halaman berubah sendiri jadi dashboard Operator
+  (menu 6, tanpa Laporan & Pengguna) tanpa reload.
+- Lupa kata sandi mengirim tautan untuk akun uji dan menampilkan pesan sukses.
+- Tidak ada error console di semua langkah.
+- Akun uji `qa.daftar…`, `qa.rules…`, `qa.poll…` beserta dokumen `users`-nya
+  sudah dihapus; `users` kembali 4 akun (admin, operator, kasir, owner).
+
 ## Yang belum diuji (butuh akun/data/perangkat nyata)
 
 - Isian form login dengan klik manual (kredensial sudah diverifikasi lewat
