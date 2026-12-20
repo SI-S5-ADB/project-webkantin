@@ -7,7 +7,7 @@ import Login from './Login'
 import { simpanPenjualan, simpanBarangMasuk, simpanOpname, simpanBarangBaru, simpanEditBarang, simpanKategoriBaru, simpanPengeluaran, ubahPengeluaran, hapusPengeluaran, simpanPeranPengguna } from './stokService'
 import { getCategoryMeta, useKategori, validasiKategori } from './kategori'
 import { usePengeluaran, totalPengeluaran } from './pengeluaran'
-import { LABEL_PERAN, PERAN, boleh, usePeran, useDaftarPengguna } from './peran'
+import { LABEL_PERAN, MENUNGGU, PERAN, boleh, usePeran, useDaftarPengguna } from './peran'
 import {
   useRingkasan,
   useTransaksiTerbaru,
@@ -198,7 +198,7 @@ function App() {
   }, [role])
 
   useEffect(() => {
-    if (peran.baru) notify('Akun ini memakai peran Operator. Admin dapat mengubah peran di menu Pengguna.')
+    if (peran.baru) notify('Akun ini belum terdaftar sebagai staf. Hubungi admin untuk persetujuan.')
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [peran.baru])
 
@@ -249,6 +249,19 @@ function App() {
   if (!user) return <Login />
 
   const namaTampil = profilNama || user.email?.split('@')[0] || 'Pengguna'
+
+  // Akun menunggu persetujuan: tidak ada menu sama sekali, hanya halaman tunggu.
+  if (peran.loading) return <div style={{ padding: 24, color: '#666' }}>Memuat peran akun...</div>
+  if (role === MENUNGGU) {
+    return (
+      <MenungguPersetujuan
+        nama={peran.nama || namaTampil}
+        email={user.email || ''}
+        error={peran.error}
+        periksa={peran.muatUlang}
+      />
+    )
+  }
 
   return (
     <div className="shell">
@@ -323,6 +336,9 @@ function App() {
             <button className="bell">
               <Bell size={20} />
               <i />
+            </button>
+            <button className="bell" title="Keluar dari akun" aria-label="Keluar" onClick={() => signOut(getAuth())}>
+              <LogOut size={20} />
             </button>
             <span className="role-badge" title="Peran mengikuti akun yang login">
               {peran.loading ? 'Memuat peran...' : LABEL_PERAN[role]}
@@ -1656,14 +1672,20 @@ function Reports() {
   )
 }
 
-// REV-001: admin mengatur peran akun. Peran ini yang dibaca aplikasi dan
-// dipakai Firestore Rules, jadi tidak bisa diakali dari sisi tampilan.
+// REV-001: admin mengatur peran akun. Akun yang mendaftar sendiri berstatus
+// "Menunggu" dan baru bisa dipakai setelah disetujui di sini. Peran ini yang
+// dibaca aplikasi dan dipakai Firestore Rules, jadi tidak bisa diakali dari
+// sisi tampilan.
 function Pengguna({ notify, saya }) {
   const daftar = useDaftarPengguna(true)
   const [draft, setDraft] = useState({})
+  const jumlahMenunggu = daftar.data.filter(u => (u.role || MENUNGGU) === MENUNGGU).length
 
-  const simpan = async u => {
-    const role = draft[u.id] || u.role || 'operator'
+  // Baris akun menunggu default ke Operator supaya admin cukup menekan Setujui.
+  const peranBaris = u => draft[u.id] || (PERAN.includes(u.role) ? u.role : 'operator')
+
+  const simpan = async (u, pesan) => {
+    const role = peranBaris(u)
     try {
       await simpanPeranPengguna(u.id, role)
     } catch (err) {
@@ -1671,7 +1693,7 @@ function Pengguna({ notify, saya }) {
       return notify('Gagal mengubah peran: ' + err.message)
     }
     daftar.muatUlang()
-    notify(`Peran ${u.nama || u.email} diubah menjadi ${LABEL_PERAN[role]}`)
+    notify(`${pesan} ${u.nama || u.email}: ${LABEL_PERAN[role]}`)
   }
 
   return (
@@ -1682,7 +1704,10 @@ function Pengguna({ notify, saya }) {
         </div>
         <div>
           <h2>Pengguna & peran</h2>
-          <p>Peran menentukan menu yang bisa dibuka dan juga dibatasi di Firestore Rules.</p>
+          <p>
+            Peran menentukan menu yang bisa dibuka dan juga dibatasi di Firestore Rules.
+            {jumlahMenunggu > 0 && ` ${jumlahMenunggu} akun menunggu persetujuan.`}
+          </p>
         </div>
       </div>
       {daftar.error && <p style={{ color: '#c0392b' }}>Gagal memuat pengguna: {daftar.error}</p>}
@@ -1700,12 +1725,13 @@ function Pengguna({ notify, saya }) {
             {daftar.data.length === 0 && (
               <tr>
                 <td colSpan={4} style={{ textAlign: 'center', padding: 24, color: '#999' }}>
-                  {daftar.loading ? 'Memuat data...' : 'Belum ada akun yang tercatat. Akun akan tercatat setelah login.'}
+                  {daftar.loading ? 'Memuat data...' : 'Belum ada akun yang tercatat. Akun akan tercatat setelah mendaftar.'}
                 </td>
               </tr>
             )}
             {daftar.data.map(u => {
-              const role = draft[u.id] || u.role || 'operator'
+              const role = peranBaris(u)
+              const menunggu = (u.role || MENUNGGU) === MENUNGGU
               return (
                 <tr key={u.id}>
                   <td>
@@ -1721,11 +1747,18 @@ function Pengguna({ notify, saya }) {
                         </option>
                       ))}
                     </select>
+                    {menunggu && <span className="tag" style={{ marginLeft: 8 }}>Menunggu</span>}
                   </td>
                   <td>
-                    <button className="ghost" disabled={role === (u.role || 'operator')} onClick={() => simpan(u)}>
-                      Simpan
-                    </button>
+                    {menunggu ? (
+                      <button className="ghost" onClick={() => simpan(u, 'Akun disetujui sebagai')}>
+                        Setujui
+                      </button>
+                    ) : (
+                      <button className="ghost" disabled={role === u.role} onClick={() => simpan(u, 'Peran diubah menjadi')}>
+                        Simpan
+                      </button>
+                    )}
                   </td>
                 </tr>
               )
@@ -1734,9 +1767,52 @@ function Pengguna({ notify, saya }) {
         </table>
       </div>
       <p style={{ fontSize: 12, color: '#7e8882', marginTop: 12 }}>
-        Akun baru otomatis tercatat sebagai Operator saat pertama kali masuk. Ubah perannya di tabel ini.
+        Akun baru mendaftar lewat halaman Daftar dan berstatus Menunggu: belum bisa membuka menu apa pun.
+        Pilih peran lalu tekan Setujui untuk mengaktifkannya.
       </p>
     </section>
+  )
+}
+
+// Akun dengan peran "menunggu": satu halaman saja, tanpa menu, plus tombol keluar.
+function MenungguPersetujuan({ nama, email, error, periksa }) {
+  // Periksa ulang berkala supaya akun langsung masuk setelah admin menyetujui.
+  useEffect(() => {
+    const t = setInterval(periksa, 20000)
+    return () => clearInterval(t)
+  }, [periksa])
+
+  return (
+    <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', background: '#fff7ee', padding: 16 }}>
+      <div
+        style={{
+          width: '100%', maxWidth: 380, background: '#fff', borderRadius: 16, padding: 28,
+          boxShadow: '0 8px 30px rgba(0,0,0,.08)', display: 'grid', gap: 12, textAlign: 'center',
+        }}
+      >
+        <div style={{ fontSize: 40 }}>⏳</div>
+        <h2 style={{ margin: 0 }}>Menunggu persetujuan admin</h2>
+        <p style={{ margin: 0, color: '#666', fontSize: 14 }}>
+          Akun <b>{nama}</b> ({email}) sudah terdaftar, tetapi belum punya akses. Admin akan memilih
+          peran untuk akun ini. Halaman ini otomatis terbuka setelah disetujui.
+        </p>
+        {error && <p style={{ margin: 0, color: '#c0392b', fontSize: 13 }}>Gagal memeriksa status: {error}</p>}
+        <button
+          type="button"
+          onClick={() => signOut(getAuth())}
+          style={{
+            padding: 12, border: 0, borderRadius: 10, background: '#214e3b', color: '#fff',
+            fontSize: 15, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center',
+            justifyContent: 'center', gap: 8,
+          }}
+        >
+          <LogOut size={18} /> Keluar
+        </button>
+        <button type="button" onClick={periksa} style={{ background: 'none', border: 0, color: '#b06b38', fontSize: 13, cursor: 'pointer' }}>
+          Periksa status sekarang
+        </button>
+      </div>
+    </div>
   )
 }
 

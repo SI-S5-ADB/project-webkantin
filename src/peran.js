@@ -1,34 +1,48 @@
 // Peran akun & matriks hak akses (REV-001).
 // Peran disimpan di users/{uid} (role, nama, email) dan dipakai juga oleh
 // Firestore Rules, jadi tampilan aplikasi dan aturan server memakai sumber
-// yang sama. Akun yang baru pertama kali masuk dibuat sebagai Operator dulu;
-// admin menaikkan peran lewat menu Pengguna.
+// yang sama. Akun yang mendaftar sendiri berstatus "menunggu" sampai admin
+// menyetujui dan memilih perannya lewat menu Pengguna.
 
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { collection, doc, getDoc, getDocs } from 'firebase/firestore'
 import { db } from './firebase'
 import { daftarkanPengguna } from './stokService'
 
+// Peran yang boleh dipakai setelah disetujui admin.
 export const PERAN = ['operator', 'kasir', 'admin']
 
-export const LABEL_PERAN = { operator: 'Operator', kasir: 'Kasir', admin: 'Admin' }
+// Akun baru: belum punya akses apa pun sampai admin memilih peran.
+export const MENUNGGU = 'menunggu'
+
+export const LABEL_PERAN = {
+  operator: 'Operator',
+  kasir: 'Kasir',
+  admin: 'Admin',
+  menunggu: 'Menunggu',
+}
 
 // Menu yang boleh dibuka tiap peran. Dipakai untuk menyembunyikan menu DAN
 // memblokir view terlarang (bukan hanya menyembunyikan tombol).
+// "menunggu" sengaja tidak punya menu: hanya halaman tunggu persetujuan.
 export const IZIN_MENU = {
   operator: ['dashboard', 'pos', 'products', 'incoming', 'opname', 'expenses'],
   kasir: ['dashboard', 'pos'],
   admin: ['dashboard', 'pos', 'products', 'incoming', 'opname', 'expenses', 'reports', 'users'],
+  menunggu: [],
 }
 
 export const boleh = (role, menu) => (IZIN_MENU[role] || []).includes(menu)
 
-const peranSah = v => (PERAN.includes(v) ? v : 'operator')
+// Peran tak dikenal / kosong diperlakukan sebagai "menunggu" (hak paling kecil),
+// bukan operator, supaya data lama yang rusak tidak membuka akses.
+const peranSah = v => (PERAN.includes(v) ? v : MENUNGGU)
 
 // Peran akun yang sedang login. Kalau dokumen users/{uid} belum ada, dibuat
-// otomatis dengan peran Operator supaya akun tidak terkunci.
+// otomatis dengan peran "menunggu" supaya akun tidak mendapat akses diam-diam.
 export function usePeran(user) {
-  const [state, setState] = useState({ role: 'operator', loading: true, error: '', baru: false })
+  const [state, setState] = useState({ role: MENUNGGU, loading: true, error: '', baru: false, nama: '' })
+  const [versi, setVersi] = useState(0)
 
   useEffect(() => {
     if (!user || !db) return
@@ -38,7 +52,7 @@ export function usePeran(user) {
       try {
         const snap = await getDoc(doc(db, 'users', user.uid))
         if (snap.exists()) {
-          if (!batal) setState({ role: peranSah(snap.data().role), loading: false, error: '', baru: false })
+          if (!batal) setState({ role: peranSah(snap.data().role), loading: false, error: '', baru: false, nama: snap.data().nama || '' })
           return
         }
         await daftarkanPengguna({
@@ -46,18 +60,18 @@ export function usePeran(user) {
           email: user.email || '',
           nama: user.displayName || (user.email || '').split('@')[0],
         })
-        if (!batal) setState({ role: 'operator', loading: false, error: '', baru: true })
+        if (!batal) setState({ role: MENUNGGU, loading: false, error: '', baru: true, nama: user.displayName || (user.email || '').split('@')[0] })
       } catch (err) {
         console.error('Gagal memuat peran akun:', err)
-        if (!batal) setState({ role: 'operator', loading: false, error: err.message, baru: false })
+        if (!batal) setState({ role: MENUNGGU, loading: false, error: err.message, baru: false, nama: '' })
       }
     })()
     return () => {
       batal = true
     }
-  }, [user])
+  }, [user, versi])
 
-  return state
+  return { ...state, muatUlang: useCallback(() => setVersi(v => v + 1), []) }
 }
 
 // Daftar akun (users) untuk halaman Pengguna, hanya dimuat saat dibutuhkan
@@ -83,5 +97,5 @@ export function useDaftarPengguna(aktif) {
     }
   }, [aktif, versi])
 
-  return { ...state, muatUlang: () => setVersi(v => v + 1) }
+  return { ...state, muatUlang: useCallback(() => setVersi(v => v + 1), []) }
 }
