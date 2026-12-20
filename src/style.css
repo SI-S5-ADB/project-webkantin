@@ -6,3 +6,16 @@
 .hapus-btn{color:#c0392b;padding:4px;border-radius:6px;display:flex}.hapus-btn:hover{background:#fdecea}
 .role-badge{background:#f2f7f2;color:#1f6549;border-radius:20px;padding:7px 14px;font-size:12px;font-weight:700;letter-spacing:.2px}
 .scan{display:flex;align-items:center;gap:6px;background:#fff}
+
+/* Lonceng notifikasi (dropdown header) */
+.bell-wrap{position:relative}
+.notif-panel{position:absolute;right:0;top:38px;width:330px;max-width:calc(100vw - 24px);background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 14px 34px #0002;z-index:30;overflow:hidden;text-align:left}
+.notif-head{padding:12px 14px;font-size:12px;font-weight:700;border-bottom:1px solid var(--line)}
+.notif-empty{margin:0;padding:16px 14px;color:#9aa29c;font-size:12px}
+.notif-item{display:flex;gap:10px;width:100%;padding:11px 14px;background:none;border:0;border-top:1px solid #f0f1ef;text-align:left;cursor:pointer;align-items:flex-start;color:var(--ink)}
+.notif-item:first-of-type{border-top:0}
+.notif-item:hover{background:#f7f9f7}
+.notif-item svg{flex:none;margin-top:2px;color:#b06b38}
+.notif-item span{display:grid;gap:2px;min-width:0}
+.notif-item b{font-size:12px}
+.notif-item small{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

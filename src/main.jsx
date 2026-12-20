@@ -4,7 +4,8 @@ import { collection, getDocs, orderBy, query } from 'firebase/firestore'
 import { db } from './firebase'
 import { getAuth, onAuthStateChanged, signOut, updateProfile } from 'firebase/auth'
 import Login from './Login'
-import { simpanPenjualan, simpanBarangMasuk, simpanOpname, simpanBarangBaru, simpanEditBarang, simpanKategoriBaru, simpanPengeluaran, ubahPengeluaran, hapusPengeluaran, simpanPeranPengguna } from './stokService'
+import { simpanPenjualan, simpanBarangMasuk, simpanOpname, simpanBarangBaru, simpanEditBarang, simpanKategoriBaru, simpanPengeluaran, ubahPengeluaran, hapusPengeluaran, simpanPeranPengguna, tandaiBarangMasukDiproses } from './stokService'
+import { ringkasanStok, useBarangMasukMenunggu } from './notifikasi'
 import { getCategoryMeta, useKategori, validasiKategori } from './kategori'
 import { usePengeluaran, totalPengeluaran } from './pengeluaran'
 import { LABEL_PERAN, MENUNGGU, PERAN, boleh, usePeran, useDaftarPengguna } from './peran'
@@ -126,6 +127,11 @@ function App() {
   // Peran dari akun login (users/{uid}), bukan dropdown manual
   const peran = usePeran(user)
   const role = peran.role
+
+  // Lonceng notifikasi: daftar akun hanya dimuat untuk admin, barang masuk hanya
+  // untuk admin/operator — keduanya mengikuti izin Firestore Rules per peran.
+  const daftarPengguna = useDaftarPengguna(role === 'admin')
+  const masuk = useBarangMasukMenunggu(role === 'admin' || role === 'operator')
 
   useEffect(() => {
     const unsub = onAuthStateChanged(getAuth(), u => {
@@ -291,7 +297,7 @@ function App() {
                 <button key={n.id} onClick={() => setView(n.id)} className={view === n.id ? 'active' : ''}>
                   <Icon size={19} />
                   {n.text}
-                  {n.id === 'incoming' && <em>3</em>}
+                  {n.id === 'incoming' && masuk.data.length > 0 && <em>{masuk.data.length}</em>}
                 </button>
               )
             })}
@@ -333,10 +339,13 @@ function App() {
               {now.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}{' '}
               <ChevronDown size={15} />
             </button>
-            <button className="bell">
-              <Bell size={20} />
-              <i />
-            </button>
+            <Lonceng
+              role={role}
+              products={products}
+              pengguna={daftarPengguna}
+              masuk={masuk}
+              setView={setView}
+            />
             <button className="bell" title="Keluar dari akun" aria-label="Keluar" onClick={() => signOut(getAuth())}>
               <LogOut size={20} />
             </button>
@@ -378,14 +387,16 @@ function App() {
           <Products products={products} setProducts={setProducts} notify={notify} />
         )}
         {view === 'incoming' && boleh(role, 'incoming') && (
-          <Incoming products={products} setProducts={setProducts} notify={notify} />
+          <Incoming products={products} setProducts={setProducts} notify={notify} masuk={masuk} />
         )}
         {view === 'opname' && boleh(role, 'opname') && (
           <Opname products={products} setProducts={setProducts} notify={notify} />
         )}
         {view === 'expenses' && boleh(role, 'expenses') && <Expenses notify={notify} />}
         {view === 'reports' && boleh(role, 'reports') && <Reports />}
-        {view === 'users' && boleh(role, 'users') && <Pengguna notify={notify} saya={user.uid} />}
+        {view === 'users' && boleh(role, 'users') && (
+          <Pengguna notify={notify} saya={user.uid} daftar={daftarPengguna} />
+        )}
       </main>
       {editProfil && (
         <ProfilModal
@@ -400,6 +411,100 @@ function App() {
         <div className="toast" style={{ zIndex: 9999 }}>
           <Check size={18} />
           {toast}
+        </div>
+      )}
+    </div>
+  )
+}
+
+// Lonceng notifikasi: ringkasan stok (semua peran), akun menunggu (admin),
+// barang masuk belum diproses (admin/operator). Tidak ada query DI luar data
+// yang sudah dimuat App, kecuali `pergerakanStok` yang dibatasi 50 dokumen.
+// Item diklik = pindah ke halaman terkait; klik di luar / Escape menutup panel.
+function Lonceng({ role, products, pengguna, masuk, setView }) {
+  const [buka, setBuka] = useState(false)
+  const wrap = useRef(null)
+  const stok = useMemo(() => ringkasanStok(products), [products])
+  const menunggu = role === 'admin' ? pengguna.data.filter(u => (u.role || MENUNGGU) === MENUNGGU).length : 0
+  const masukBelum = role === 'admin' || role === 'operator' ? masuk.data.length : 0
+  const total = (stok.ada ? 1 : 0) + (menunggu > 0 ? 1 : 0) + (masukBelum > 0 ? 1 : 0)
+  // Kasir tidak boleh membuka Data Barang — arahkan ke Dashboard yang juga
+  // menampilkan stok menipis.
+  const halamanStok = boleh(role, 'products') ? 'products' : 'dashboard'
+
+  // Klik di luar panel menutup; Escape juga menutup.
+  useEffect(() => {
+    if (!buka) return
+    const diLuar = e => {
+      if (wrap.current && !wrap.current.contains(e.target)) setBuka(false)
+    }
+    const escape = e => {
+      if (e.key === 'Escape') setBuka(false)
+    }
+    document.addEventListener('mousedown', diLuar)
+    document.addEventListener('keydown', escape)
+    return () => {
+      document.removeEventListener('mousedown', diLuar)
+      document.removeEventListener('keydown', escape)
+    }
+  }, [buka])
+
+  const bukaHalaman = v => {
+    setBuka(false)
+    setView(v)
+  }
+
+  return (
+    <div className="bell-wrap" ref={wrap}>
+      <button
+        className="bell"
+        aria-label="Notifikasi"
+        aria-expanded={buka}
+        onClick={() => setBuka(v => !v)}
+      >
+        <Bell size={20} />
+        {total > 0 && <i />}
+      </button>
+      {buka && (
+        <div className="notif-panel" role="dialog" aria-label="Notifikasi">
+          <div className="notif-head">Notifikasi</div>
+          {total === 0 && <p className="notif-empty">Tidak ada peringatan.</p>}
+          {stok.ada && (
+            <button className="notif-item" onClick={() => bukaHalaman(halamanStok)}>
+              <AlertTriangle size={16} />
+              <span>
+                <b>
+                  {stok.habis > 0
+                    ? `${stok.habis} barang stok habis`
+                    : `${stok.menipis} barang stok menipis`}
+                </b>
+                {stok.habis > 0 && stok.menipis > 0 && <small>{stok.menipis} barang menipis</small>}
+                {stok.teratas.map(x => (
+                  <small key={x.id}>
+                    {x.nama} · {x.stok > 0 ? `sisa ${x.stok} ${x.unit}` : 'habis'}
+                  </small>
+                ))}
+              </span>
+            </button>
+          )}
+          {menunggu > 0 && (
+            <button className="notif-item" onClick={() => bukaHalaman('users')}>
+              <UsersRound size={16} />
+              <span>
+                <b>{menunggu} akun menunggu persetujuan</b>
+                <small>Buka menu Pengguna untuk menyetujui</small>
+              </span>
+            </button>
+          )}
+          {masukBelum > 0 && (
+            <button className="notif-item" onClick={() => bukaHalaman('incoming')}>
+              <PackagePlus size={16} />
+              <span>
+                <b>{masukBelum} barang masuk belum diproses</b>
+                <small>Buka Barang Masuk untuk menandai</small>
+              </span>
+            </button>
+          )}
         </div>
       )}
     </div>
@@ -1131,11 +1236,29 @@ function Products({ products, setProducts, notify }) {
   )
 }
 
-function Incoming({ products, setProducts, notify }) {
+function Incoming({ products, setProducts, notify, masuk }) {
   const [selected, setSelected] = useState(products[0]?.id || '')
   const [qty, setQty] = useState(12)
   const [hargaBeli, setHargaBeli] = useState('')
+  const [sibuk, setSibuk] = useState(false)
   const p = products.find(x => x.id === selected || x.id === +selected) || products[0] || {}
+
+  const namaBarang = kode => products.find(x => x.id === kode)?.name || kode
+
+  const tandai = async ids => {
+    if (!ids.length) return
+    setSibuk(true)
+    try {
+      await tandaiBarangMasukDiproses(ids)
+    } catch (err) {
+      setSibuk(false)
+      console.error('Gagal menandai barang masuk:', err)
+      return notify('Gagal menandai barang masuk: ' + err.message)
+    }
+    setSibuk(false)
+    masuk.muatUlang()
+    notify(`${ids.length} barang masuk ditandai sudah diproses`)
+  }
 
   const save = async () => {
     if (!p.id) return notify('Pilih barang terlebih dahulu')
@@ -1215,6 +1338,63 @@ function Incoming({ products, setProducts, notify }) {
         <button className="primary save" onClick={save}>
           <PackagePlus size={18} /> Simpan barang masuk
         </button>
+      </div>
+      <div className="card table-card" style={{ marginTop: 18 }}>
+        <div className="card-head">
+          <div>
+            <h3>Menunggu diproses</h3>
+            <p>
+              {masuk.loading
+                ? 'Memuat data...'
+                : masuk.data.length === 0
+                  ? 'Semua barang masuk sudah diproses'
+                  : `${masuk.data.length} barang masuk belum ditandai diproses`}
+            </p>
+          </div>
+          {masuk.data.length > 0 && (
+            <button className="ghost" disabled={sibuk} onClick={() => tandai(masuk.data.map(x => x.id))}>
+              Tandai semua
+            </button>
+          )}
+        </div>
+        {masuk.error && <p style={{ color: '#c0392b', padding: '0 14px' }}>Gagal memuat: {masuk.error}</p>}
+        <table>
+          <thead>
+            <tr>
+              <th>WAKTU</th>
+              <th>BARANG</th>
+              <th>JUMLAH</th>
+              <th>HARGA BELI</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {masuk.data.length === 0 && (
+              <tr>
+                <td colSpan={5} style={{ textAlign: 'center', padding: 20, color: '#999' }}>
+                  Belum ada barang masuk yang menunggu diproses
+                </td>
+              </tr>
+            )}
+            {masuk.data.map(x => (
+              <tr key={x.id}>
+                <td>{formatWaktu(x.waktu?.toDate ? x.waktu.toDate() : null)}</td>
+                <td>
+                  <b>{namaBarang(x.kode)}</b>
+                </td>
+                <td>
+                  +{x.qty} {products.find(p2 => p2.id === x.kode)?.unit || 'pcs'}
+                </td>
+                <td>{format(x.hargaBeli || 0)}</td>
+                <td>
+                  <button className="ghost" disabled={sibuk} onClick={() => tandai([x.id])}>
+                    Tandai diproses
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </div>
     </section>
   )
@@ -1676,8 +1856,7 @@ function Reports() {
 // "Menunggu" dan baru bisa dipakai setelah disetujui di sini. Peran ini yang
 // dibaca aplikasi dan dipakai Firestore Rules, jadi tidak bisa diakali dari
 // sisi tampilan.
-function Pengguna({ notify, saya }) {
-  const daftar = useDaftarPengguna(true)
+function Pengguna({ notify, saya, daftar }) {
   const [draft, setDraft] = useState({})
   const jumlahMenunggu = daftar.data.filter(u => (u.role || MENUNGGU) === MENUNGGU).length
 
