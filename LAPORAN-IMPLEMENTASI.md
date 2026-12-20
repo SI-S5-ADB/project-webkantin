@@ -8,11 +8,11 @@ Isi Bagian D (implementasi dan pengujian ulang) untuk 10 item masukan pada
 | REV | Status | Commit | File utama |
 |---|---|---|---|
 | REV-001 | Selesai implementasi, menunggu uji akun nyata | `17cd955` | `src/peran.js`, `src/main.jsx`, `src/stokService.js`, `firestore.rules` |
-| REV-002 | Selesai implementasi, menunggu uji data nyata | `12d2f07` | `src/main.jsx`, `src/stokService.js` |
-| REV-003 | Selesai implementasi, menunggu uji data nyata | `9396424` | `src/pengeluaran.js`, `src/stokService.js`, `src/main.jsx` |
+| REV-002 | Selesai implementasi dan diuji di produksi | `12d2f07` | `src/main.jsx`, `src/stokService.js` |
+| REV-003 | Selesai implementasi dan diuji di produksi | `9396424` | `src/pengeluaran.js`, `src/stokService.js`, `src/main.jsx` |
 | REV-004 | Selesai implementasi, menunggu uji data nyata | `e4af9e3` | `src/laporan.js`, `src/main.jsx` |
 | REV-005 | Selesai implementasi | `6e244ed` | `src/kategori.js` |
-| REV-006 | Selesai implementasi, menunggu uji data nyata | `fe75997` | `src/kategori.js`, `src/main.jsx`, `src/stokService.js` |
+| REV-006 | Selesai implementasi dan diuji di produksi | `fe75997` | `src/kategori.js`, `src/main.jsx`, `src/stokService.js` |
 | REV-007 | Selesai implementasi, menunggu uji perangkat | `d8ad880` | `src/main.jsx`, `src/stokService.js` |
 | REV-008 | Selesai implementasi, menunggu uji perangkat | `c0b6666` | `src/main.jsx`, `UJI-BARKODE.md` |
 | REV-009 | Belum dibangun (menunggu keputusan biaya) | – | `KAJIAN-REV-009-010.md` |
@@ -51,11 +51,52 @@ Isi Bagian D (implementasi dan pengujian ulang) untuk 10 item masukan pada
 - `bdef7a5` — `pengeluaran` hanya bisa dibaca operator/admin; kasir tidak lagi
   punya izin baca koleksi biaya operasional.
 
+## Uji di produksi — https://biber-food.web.app (20 Des 2026)
+
+Build yang diuji identik dengan hasil build lokal (hash `assets/index-B65c-Noi.js`
+sama: `117dcacc…90a19c9`), jadi ini build `feat/revisi-client` terakhir, bukan
+build lama. Login memakai akun `owner@biber.com` (peran `admin`).
+
+- Kredensial `owner@biber.com` / `admin123` diverifikasi lewat endpoint
+  Identity Toolkit (`accounts:signInWithPassword`) — endpoint yang sama dipakai
+  form login; hasil HTTP 200, uid `vwibogf6aVVh0ss6j3A3qKANcR93`. Sesi di
+  browser disuntik dari token itu, bukan dari isian form.
+- Header menampilkan badge "Admin", sidebar 8 menu (Dashboard, Kasir,
+  Data Barang, Barang Masuk, Stok Opname, Biaya Operasional, Laporan Keuangan,
+  Pengguna) + Pengaturan.
+- REV-002: cari "ASTOR mini" (SKU-001), buka modal edit (data terisi: harga
+  beli 1.800, jual 2.500, min 5, satuan pcs, kategori Snack), ubah harga jual
+  2.500 → 3.000, simpan. Toast "Perubahan barang berhasil disimpan", tabel
+  langsung berubah, `barang/SKU-001.hargaJual` = 3.000, `updatedAt` ikut
+  berubah, jumlah dokumen `barang` tetap 138 (tidak ada duplikat). Nilai
+  dikembalikan ke 2.500 setelah uji.
+- REV-003: isi tanggal 20 Des 2026, keterangan, nominal 15.000 pada form
+  Biaya Operasional → tersimpan (dicatat oleh `owner@biber.com`), rekap
+  Bulanan 2 catatan/25.000, Harian 1 catatan/15.000, Mingguan dan Tahunan
+  2 catatan/25.000. Halaman Laporan (periode harian) ikut menampilkan
+  "Biaya operasional (Rp 15.000)" dan bersih -Rp 15.000. Catatan uji dihapus
+  lewat tombol hapus (konfirmasi tampil, data hilang, rekap balik 1/10.000).
+- REV-006: di modal Tambah barang, isi "Uji QA" → tombol "Tambah kategori" →
+  toast "Kategori Uji QA ditambahkan", opsi muncul dan otomatis terpilih.
+  Barang uji (kategori Uji QA) tersimpan (`SKU-179…`), dan setelah reload
+  halaman kategori "Uji QA" masih ada di dropdown (tersimpan di
+  `pengaturan/kategori`). Barang uji dan dokumen `pengaturan/kategori` sudah
+  dihapus; `barang` kembali 138 dokumen, `pengeluaran` 1 dokumen.
+- Tidak ada error console di semua langkah (`window.__qa_errors` kosong).
+
+Catatan anomali `transaksi` kosong: `ringkasanHarian` (18 Nov, 19 Nov, 16 Des)
+berisi omzet/transaksi, tetapi koleksi `transaksi` 0 dokumen. `seed/seed.mjs`
+tidak menyentuh `transaksi` maupun `ringkasanHarian`; yang bisa mengosongkan
+`transaksi` adalah `seed/hapus.mjs` (`--koleksi=transaksi --hapus`). Jadi
+ringkasan adalah sisa penjualan nyata yang dokumen transaksinya sudah dihapus,
+bukan bug aplikasi — dampaknya hanya daftar "Transaksi terbaru" di Laporan
+kosong sampai ada penjualan baru.
+
 ## Yang belum diuji (butuh akun/data/perangkat nyata)
 
-- Login bergantian tiga akun peran **lewat form password** (uji per peran sudah
-  dilakukan lewat token Firebase; form login hanya diuji manual oleh pengguna).
-- CRUD barang, pengeluaran, kategori, dan peran pada data nyata lewat aplikasi.
+- Isian form login dengan klik manual (kredensial sudah diverifikasi lewat
+  endpoint Identity Toolkit yang sama, sesi uji disuntik dari token).
+- CRUD peran pengguna pada data nyata lewat aplikasi (menu Pengguna).
 - Scanner USB dan kamera (isi tabel `UJI-BARKODE.md`).
 
 ## Checklist kriteria penerimaan
@@ -71,13 +112,17 @@ per peran, bukan form password)
       menampilkan kartu "Akses ditolak" yang menetap (dicek pada 1,5 s dan 3,5 s)
       plus tombol "Kembali ke Dashboard".
 
-REV-002
-- [ ] Cari produk yang sudah ada, buka datanya, ubah dan simpan.
-- [ ] Jumlah entri produk tidak bertambah setelah simpan.
+REV-002 (diuji 20 Des 2026 di produksi `biber-food.web.app`, akun admin)
+- [x] Cari produk yang sudah ada, buka datanya, ubah dan simpan — "ASTOR mini"
+      (SKU-001), harga jual 2.500 → 3.000, tersimpan dan nilai dikembalikan.
+- [x] Jumlah entri produk tidak bertambah setelah simpan — `barang` tetap 138
+      dokumen; `updatedAt` SKU-001 berubah, bukan dokumen baru.
 
-REV-003
-- [ ] Input tanggal, keterangan, dan nominal pengeluaran.
-- [ ] Data tersimpan dan muncul di rekap periode yang tepat.
+REV-003 (diuji 20 Des 2026 di produksi)
+- [x] Input tanggal, keterangan, dan nominal pengeluaran — 20 Des 2026, uji
+      REV-003, Rp 15.000; tersimpan dengan `dibuatOleh` owner@biber.com.
+- [x] Data tersimpan dan muncul di rekap periode yang tepat — Harian 1/15.000,
+      Mingguan & Bulanan & Tahunan 2/25.000; catatan uji lalu dihapus.
 
 REV-004 (diuji 16 Des 2026 lewat halaman Laporan Keuangan akun admin)
 - [x] Laporan menampilkan penjualan kotor, diskon, HPP, keuntungan kotor,
@@ -91,9 +136,12 @@ REV-005
 - [x] Kategori Sales tersedia untuk barang titipan (diverifikasi di kode).
 - [x] Kategori Lainnya tetap dapat dipilih.
 
-REV-006
-- [ ] Pengguna dapat menambahkan nama kategori sendiri.
-- [ ] Kategori itu dapat dipakai pada produk baru.
+REV-006 (diuji 20 Des 2026 di produksi)
+- [x] Pengguna dapat menambahkan nama kategori sendiri — "Uji QA" ditambahkan
+      dari modal barang, toast konfirmasi, opsi otomatis terpilih.
+- [x] Kategori itu dapat dipakai pada produk baru — barang uji tersimpan
+      dengan kategori "Uji QA"; setelah reload kategori masih tersedia
+      (`pengaturan/kategori`). Data uji sudah dihapus.
 
 REV-007
 - [ ] Barcode produk terdaftar dipindai di kasir.
@@ -114,3 +162,5 @@ REV-010 — menunggu keputusan lingkup (lihat kajian).
    `owner@biber.com` = admin, `operator@gmail.com` = operator,
    `kasir@gmail.com` = kasir); akun baru otomatis tercatat sebagai Operator.
 3. Siapkan barang dengan `barcode` terisi untuk uji scanner.
+4. Build produksi `https://biber-food.web.app` sudah memuat semua perbaikan
+   (hash asset JS sama dengan `dist/` lokal, diverifikasi 20 Des 2026).
