@@ -84,6 +84,16 @@ build lama. Login memakai akun `owner@biber.com` (peran `admin`).
   dihapus; `barang` kembali 138 dokumen, `pengeluaran` 1 dokumen.
 - Tidak ada error console di semua langkah (`window.__qa_errors` kosong).
 
+Temuan tambahan saat uji produksi: `index.html` tidak punya `<head>` sama sekali
+(tanpa `<!doctype>`, `lang`, `charset`, `<title>`, dan `meta viewport`). Akibat
+yang terukur: di layar HP 390 px, `window.innerWidth` = 980 sehingga semua
+aturan `@media(max-width:700px)` di `style.css` mati dan aplikasi tampil
+diperkecil seperti desktop. Setelah `meta viewport` ditambahkan,
+`innerWidth` = 390, sidebar tersembunyi, tombol menu HP muncul, dan
+`scrollWidth` = 390 (tidak ada geser horizontal). Perbaikan: `1629e74`
+(`index.html` + `public/favicon.svg`); build ulang lulus dan hash JS tidak
+berubah, tetapi **perbaikan ini baru aktif di produksi setelah deploy ulang**.
+
 Catatan anomali `transaksi` kosong: `ringkasanHarian` (18 Nov, 19 Nov, 16 Des)
 berisi omzet/transaksi, tetapi koleksi `transaksi` 0 dokumen. `seed/seed.mjs`
 tidak menyentuh `transaksi` maupun `ringkasanHarian`; yang bisa mengosongkan
