@@ -189,12 +189,14 @@ export async function hapusPengeluaran(id) {
 }
 
 // Peran akun (REV-001): dokumen users/{uid} dipakai aplikasi dan Firestore Rules.
+// Akun yang mendaftar sendiri selalu berstatus "menunggu" (lihat firestore.rules:
+// create hanya boleh role 'menunggu'); admin yang menyetujui dan memilih peran.
 export async function daftarkanPengguna({ uid, email, nama }) {
   await tulis(async tx => {
     const ref = doc(db, 'users', uid)
     const snap = await tx.get(ref)
     if (snap.exists()) return
-    tx.set(ref, { email, nama, role: 'operator', waktu: serverTimestamp() })
+    tx.set(ref, { email, nama, role: 'menunggu', waktu: serverTimestamp() })
   })
 }
 

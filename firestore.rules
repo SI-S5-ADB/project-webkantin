@@ -25,44 +25,45 @@ service cloud.firestore {
 
     // Peran akun: pengguna hanya bisa membaca perannya sendiri; admin bisa
     // membaca semua dan mengubah peran. Akun baru hanya boleh membuat
-    // dokumennya sendiri dengan peran Operator (tidak bisa naik peran sendiri).
+    // dokumennya sendiri dengan peran "menunggu" (tidak bisa naik peran
+    // sendiri, dan "menunggu" tidak boleh membaca data toko sama sekali).
     match /users/{uid} {
       allow read: if masuk() && (request.auth.uid == uid || admin());
       allow create: if masuk()
         && request.auth.uid == uid
-        && request.resource.data.role == 'operator'
+        && request.resource.data.role == 'menunggu'
         && request.resource.data.email == request.auth.token.email;
       allow update, delete: if admin();
     }
 
     // Kasir ikut menulis stok (pengurangan saat transaksi)
     match /barang/{kode} {
-      allow read: if masuk();
+      allow read: if staf();
       allow write: if staf();
     }
     match /transaksi/{id} {
-      allow read: if masuk();
+      allow read: if staf();
       allow write: if staf();
     }
     // Barang masuk & stok opname: operator dan admin
     match /pergerakanStok/{id} {
-      allow read: if masuk();
+      allow read: if staf();
       allow create, update: if masuk() && peranSaya() in ['operator', 'admin'];
       allow delete: if admin();
     }
     // Ringkasan harian ditulis oleh transaksi (kasir) dan pengeluaran (operator/admin)
     match /ringkasanHarian/{tanggal} {
-      allow read: if masuk();
+      allow read: if staf();
       allow write: if staf();
     }
-    // REV-003: pengeluaran operasional
+    // REV-003: pengeluaran operasional (kasir tetap tidak boleh membaca)
     match /pengeluaran/{id} {
       allow read, create, update: if masuk() && peranSaya() in ['operator', 'admin'];
       allow delete: if admin();
     }
     // REV-006: daftar kategori tambahan (pengaturan/kategori)
     match /pengaturan/{dokumen} {
-      allow read: if masuk();
+      allow read: if staf();
       allow write: if masuk() && peranSaya() in ['operator', 'admin'];
     }
   }
