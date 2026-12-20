@@ -45,9 +45,11 @@ service cloud.firestore {
       allow read: if staf();
       allow write: if staf();
     }
-    // Barang masuk & stok opname: operator dan admin
+    // Barang masuk & stok opname: operator dan admin (kasir tidak membaca
+    // riwayat pergerakan stok; lonceng "barang masuk belum diproses" hanya
+    // untuk admin/operator)
     match /pergerakanStok/{id} {
-      allow read: if staf();
+      allow read: if masuk() && peranSaya() in ['operator', 'admin'];
       allow create, update: if masuk() && peranSaya() in ['operator', 'admin'];
       allow delete: if admin();
     }

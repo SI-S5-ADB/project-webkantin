@@ -94,7 +94,22 @@ export async function simpanBarangMasuk(kode, qty, hargaBeli) {
     tx.update(doc(db, 'barang', kode), { stok: increment(qty) })
     tx.set(doc(collection(db, 'pergerakanStok')), {
       kode, jenis: 'masuk', qty, hargaBeli, waktu: serverTimestamp(),
+      // Belum diproses: muncul di lonceng sampai ditandai di halaman Barang Masuk.
+      diproses: false,
     })
+  })
+}
+
+// Tandai barang masuk sudah diproses (hilang dari lonceng notifikasi).
+export async function tandaiBarangMasukDiproses(ids) {
+  if (!ids.length) return
+  await tulis(async tx => {
+    for (const id of ids) {
+      const ref = doc(db, 'pergerakanStok', id)
+      const snap = await tx.get(ref)
+      if (!snap.exists() || snap.data().diproses !== false) continue
+      tx.update(ref, { diproses: true })
+    }
   })
 }
 
