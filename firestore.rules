@@ -1,18 +1,72 @@
-rules_version='2'
+rules_version='2';
 
+// Aturan Firestore Biber Food POS (REV-001).
+// Semua akses wajib login. Peran dibaca dari users/{uid}.role dan dipakai di
+// server, jadi pembatasan tidak bisa diakali dari sisi tampilan.
+// Dipublikasikan manual di Firebase Console / `firebase deploy --only firestore:rules`.
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /{document=**} {
-      // This rule allows anyone with your database reference to view, edit,
-      // and delete all data in your database. It is useful for getting
-      // started, but it is configured to expire after 30 days because it
-      // leaves your app open to attackers. At that time, all client
-      // requests to your database will be denied.
-      //
-      // Make sure to write security rules for your app before that time, or
-      // else all client requests to your database will be denied until you
-      // update your rules.
-      allow read, write: if request.time < timestamp.date(2026, 12, 7);
+    function masuk() {
+      return request.auth != null;
+    }
+    function peranSaya() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
+    }
+    function admin() {
+      return masuk()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && peranSaya() == 'admin';
+    }
+    function staf() {
+      return masuk()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && peranSaya() in ['operator', 'kasir', 'admin'];
+    }
+
+    // Peran akun: pengguna hanya bisa membaca perannya sendiri; admin bisa
+    // membaca semua dan mengubah peran. Akun baru hanya boleh membuat
+    // dokumennya sendiri dengan peran "menunggu" (tidak bisa naik peran
+    // sendiri, dan "menunggu" tidak boleh membaca data toko sama sekali).
+    match /users/{uid} {
+      allow read: if masuk() && (request.auth.uid == uid || admin());
+      allow create: if masuk()
+        && request.auth.uid == uid
+        && request.resource.data.role == 'menunggu'
+        && request.resource.data.email == request.auth.token.email;
+      allow update, delete: if admin();
+    }
+
+    // Kasir ikut menulis stok (pengurangan saat transaksi)
+    match /barang/{kode} {
+      allow read: if staf();
+      allow write: if staf();
+    }
+    match /transaksi/{id} {
+      allow read: if staf();
+      allow write: if staf();
+    }
+    // Barang masuk & stok opname: operator dan admin (kasir tidak membaca
+    // riwayat pergerakan stok; lonceng "barang masuk belum diproses" hanya
+    // untuk admin/operator)
+    match /pergerakanStok/{id} {
+      allow read: if masuk() && peranSaya() in ['operator', 'admin'];
+      allow create, update: if masuk() && peranSaya() in ['operator', 'admin'];
+      allow delete: if admin();
+    }
+    // Ringkasan harian ditulis oleh transaksi (kasir) dan pengeluaran (operator/admin)
+    match /ringkasanHarian/{tanggal} {
+      allow read: if staf();
+      allow write: if staf();
+    }
+    // REV-003: pengeluaran operasional (kasir tetap tidak boleh membaca)
+    match /pengeluaran/{id} {
+      allow read, create, update: if masuk() && peranSaya() in ['operator', 'admin'];
+      allow delete: if admin();
+    }
+    // REV-006: daftar kategori tambahan (pengaturan/kategori)
+    match /pengaturan/{dokumen} {
+      allow read: if staf();
+      allow write: if masuk() && peranSaya() in ['operator', 'admin'];
     }
   }
 }

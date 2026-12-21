@@ -1,6 +1,15 @@
 import { useState } from 'react'
-import { getAuth, signInWithEmailAndPassword } from 'firebase/auth'
+import {
+  createUserWithEmailAndPassword,
+  getAuth,
+  GoogleAuthProvider,
+  sendPasswordResetEmail,
+  signInWithEmailAndPassword,
+  signInWithPopup,
+  updateProfile,
+} from 'firebase/auth'
 import { Eye, EyeOff } from 'lucide-react'
+import { daftarkanPengguna } from './stokService'
 
 const pesanError = code => {
   switch (code) {
@@ -9,13 +18,30 @@ const pesanError = code => {
     case 'auth/user-not-found':
       return 'Email atau kata sandi salah'
     case 'auth/invalid-email':
+    case 'auth/missing-email':
       return 'Format email tidak valid'
+    case 'auth/email-already-in-use':
+      return 'Email sudah terdaftar. Silakan masuk atau pakai email lain'
+    case 'auth/weak-password':
+      return 'Kata sandi minimal 6 karakter'
     case 'auth/too-many-requests':
       return 'Terlalu banyak percobaan. Coba lagi beberapa menit lagi'
     case 'auth/network-request-failed':
       return 'Koneksi internet bermasalah'
+    // Masuk dengan Google (GoogleAuthProvider + signInWithPopup)
+    case 'auth/popup-closed-by-user':
+    case 'auth/cancelled-popup-request':
+      return 'Jendela masuk Google ditutup. Coba lagi bila ingin memakai akun Google'
+    case 'auth/popup-blocked':
+      return 'Jendela masuk Google diblokir browser. Izinkan popup untuk situs ini, lalu coba lagi'
+    case 'auth/operation-not-allowed':
+      return 'Masuk dengan Google belum diaktifkan untuk aplikasi ini. Hubungi admin'
+    case 'auth/unauthorized-domain':
+      return 'Alamat situs ini belum diizinkan untuk masuk dengan Google. Hubungi admin'
+    case 'auth/account-exists-with-different-credential':
+      return 'Email ini sudah terdaftar dengan kata sandi. Masuk dengan email dan kata sandi, atau pakai "Lupa kata sandi"'
     default:
-      return 'Gagal masuk. Coba lagi'
+      return 'Gagal memproses. Coba lagi'
   }
 }
 
@@ -34,18 +60,59 @@ const s = {
   },
   button: { padding: 12, border: 0, borderRadius: 10, background: '#d68c55', color: '#fff', fontSize: 16, fontWeight: 700, cursor: 'pointer' },
   error: { color: '#c0392b', fontSize: 14, margin: 0 },
+  info: { color: '#2f6b4f', fontSize: 14, margin: 0 },
+  pemisah: { display: 'flex', alignItems: 'center', gap: 10, color: '#a89c90', fontSize: 12 },
+  garis: { flex: 1, height: 1, background: '#ecdfd1' },
+  google: {
+    display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, padding: 11,
+    border: '1px solid #e0d3c4', borderRadius: 10, background: '#fff', color: '#3c332c',
+    fontSize: 15, fontWeight: 600, cursor: 'pointer',
+  },
+  linkRow: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, fontSize: 13 },
+  link: { background: 'none', border: 0, padding: 0, color: '#b06b38', fontSize: 13, fontWeight: 600, cursor: 'pointer', textAlign: 'left' },
 }
 
+const GoogleMark = () => (
+  <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
+    <path
+      fill="#EA4335"
+      d="M24 9.5c3.5 0 6.6 1.2 9 3.5l6.7-6.7C35.6 2.6 30.2 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.8 6.1C12.3 13.4 17.6 9.5 24 9.5z"
+    />
+    <path
+      fill="#4285F4"
+      d="M46.1 24.5c0-1.6-.1-2.8-.4-4.1H24v8.1h12.5c-.3 2.1-1.6 5.2-4.6 7.3l7.6 5.9c4.4-4.1 6.6-10.1 6.6-17.2z"
+    />
+    <path
+      fill="#FBBC05"
+      d="M10.4 28.7A14.5 14.5 0 0 1 9.6 24c0-1.6.3-3.2.8-4.7l-7.8-6.1A24 24 0 0 0 0 24c0 3.9.9 7.5 2.6 10.8l7.8-6.1z"
+    />
+    <path
+      fill="#34A853"
+      d="M24 48c6.2 0 11.5-2 15.5-5.6l-7.6-5.9c-2 1.4-4.7 2.4-7.9 2.4-6.4 0-11.7-3.9-13.6-9.3l-7.8 6.1C6.5 42.6 14.6 48 24 48z"
+    />
+  </svg>
+)
+
 export default function Login() {
+  const [mode, setMode] = useState('masuk') // masuk | daftar | lupa
+  const [nama, setNama] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState('')
+  const [info, setInfo] = useState('')
   const [loading, setLoading] = useState(false)
+
+  const gantiMode = m => {
+    setMode(m)
+    setError('')
+    setInfo('')
+  }
 
   async function masuk(e) {
     e.preventDefault()
     setError('')
+    setInfo('')
     setLoading(true)
     try {
       await signInWithEmailAndPassword(getAuth(), email.trim(), password)
@@ -56,38 +123,156 @@ export default function Login() {
     }
   }
 
+  // Masuk dengan Google. Akun baru langsung dicatat di users/{uid} dengan role
+  // "menunggu" lewat daftarkanPengguna, jadi alurnya sama dengan daftar manual:
+  // halaman "Menunggu persetujuan admin" sampai admin memilih peran.
+  async function masukGoogle() {
+    setError('')
+    setInfo('')
+    setLoading(true)
+    try {
+      const provider = new GoogleAuthProvider()
+      provider.setCustomParameters({ prompt: 'select_account' })
+      const cred = await signInWithPopup(getAuth(), provider)
+      const u = cred.user
+      const nama = u.displayName || (u.email || '').split('@')[0]
+      try {
+        await daftarkanPengguna({ uid: u.uid, email: u.email || '', nama })
+      } catch (err) {
+        // Dokumen gagal ditulis: usePeran di main.jsx akan mencoba membuatnya lagi.
+        console.error('Gagal mencatat pengguna Google:', err)
+      }
+    } catch (err) {
+      if (err.code === 'auth/account-exists-with-different-credential') {
+        const email = err.customData?.email || ''
+        setError(
+          `Email ${email} sudah terdaftar dengan kata sandi. Silakan masuk dengan email dan kata sandi, atau pakai "Lupa kata sandi".`
+        )
+      } else {
+        setError(pesanError(err.code))
+      }
+      setLoading(false)
+    }
+  }
+
+  async function daftar(e) {
+    e.preventDefault()
+    setError('')
+    setInfo('')
+    const bersih = nama.trim()
+    if (!bersih) return setError('Nama wajib diisi')
+    if (password.length < 6) return setError('Kata sandi minimal 6 karakter')
+    setLoading(true)
+    try {
+      const cred = await createUserWithEmailAndPassword(getAuth(), email.trim(), password)
+      await updateProfile(cred.user, { displayName: bersih })
+      // Dokumen users/{uid} berperan "menunggu": belum bisa membuka menu apa pun.
+      await daftarkanPengguna({ uid: cred.user.uid, email: cred.user.email || email.trim(), nama: bersih })
+    } catch (err) {
+      // Akun sudah terbuat tapi dokumen peran gagal: usePeran akan membuatnya lagi.
+      setError(pesanError(err.code))
+      setLoading(false)
+    }
+  }
+
+  async function lupa(e) {
+    e.preventDefault()
+    setError('')
+    setInfo('')
+    setLoading(true)
+    try {
+      await sendPasswordResetEmail(getAuth(), email.trim())
+      setInfo(`Tautan atur ulang kata sandi dikirim ke ${email.trim()}. Periksa kotak masuk dan spam.`)
+    } catch (err) {
+      setError(pesanError(err.code))
+    }
+    setLoading(false)
+  }
+
+  const judul = mode === 'daftar' ? 'Buat akun baru' : mode === 'lupa' ? 'Lupa kata sandi' : 'Masuk untuk melanjutkan'
+  const subjudul =
+    mode === 'daftar'
+      ? 'Akun baru bisa dipakai setelah disetujui admin.'
+      : mode === 'lupa'
+        ? 'Masukkan email akun, kami kirim tautan pengaturan ulang.'
+        : null
+  const onSubmit = mode === 'daftar' ? daftar : mode === 'lupa' ? lupa : masuk
+  const tombol = mode === 'daftar' ? 'Daftar' : mode === 'lupa' ? 'Kirim tautan' : 'Masuk'
+
   return (
     <div style={s.page}>
-      <form style={s.card} onSubmit={masuk}>
+      <form style={s.card} onSubmit={onSubmit}>
         <div style={{ textAlign: 'center' }}>
           <div style={{ fontSize: 40 }}>🏪</div>
           <h2 style={{ margin: '4px 0 0' }}>Biber Food & Drink</h2>
-          <p style={{ margin: '4px 0 0', color: '#777' }}>Masuk untuk melanjutkan</p>
+          <p style={{ margin: '4px 0 0', color: '#777' }}>{judul}</p>
+          {subjudul && <p style={{ margin: '6px 0 0', color: '#999', fontSize: 13 }}>{subjudul}</p>}
         </div>
+
+        {mode === 'daftar' && (
+          <input style={s.input} type="text" placeholder="Nama" value={nama}
+            onChange={e => setNama(e.target.value)} required autoFocus />
+        )}
         <input style={s.input} type="email" placeholder="Email" value={email}
-          onChange={e => setEmail(e.target.value)} required autoFocus />
-        <div style={s.passwordWrapper}>
-          <input
-            style={s.passwordInput}
-            type={showPassword ? 'text' : 'password'}
-            placeholder="Kata sandi"
-            value={password}
-            onChange={e => setPassword(e.target.value)}
-            required
-          />
-          <button
-            type="button"
-            style={s.eyeButton}
-            onClick={() => setShowPassword(v => !v)}
-            aria-label={showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
-          >
-            {showPassword ? <EyeOff size={19} /> : <Eye size={19} />}
-          </button>
-        </div>
+          onChange={e => setEmail(e.target.value)} required autoFocus={mode !== 'daftar'} />
+        {mode !== 'lupa' && (
+          <div style={s.passwordWrapper}>
+            <input
+              style={s.passwordInput}
+              type={showPassword ? 'text' : 'password'}
+              placeholder="Kata sandi"
+              value={password}
+              onChange={e => setPassword(e.target.value)}
+              required
+              minLength={mode === 'daftar' ? 6 : undefined}
+            />
+            <button
+              type="button"
+              style={s.eyeButton}
+              onClick={() => setShowPassword(v => !v)}
+              aria-label={showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
+            >
+              {showPassword ? <EyeOff size={19} /> : <Eye size={19} />}
+            </button>
+          </div>
+        )}
+
         {error && <p style={s.error}>{error}</p>}
+        {info && <p style={s.info}>{info}</p>}
+
         <button style={s.button} type="submit" disabled={loading}>
-          {loading ? 'Memproses...' : 'Masuk'}
+          {loading ? 'Memproses...' : tombol}
         </button>
+
+        {mode === 'masuk' && (
+          <>
+            <div style={s.pemisah}>
+              <span style={s.garis} />
+              atau
+              <span style={s.garis} />
+            </div>
+            <button type="button" style={s.google} onClick={masukGoogle} disabled={loading}>
+              <GoogleMark /> Masuk dengan Google
+            </button>
+          </>
+        )}
+
+        <div style={s.linkRow}>
+          {mode === 'masuk' ? (
+            <>
+              <button type="button" style={s.link} onClick={() => gantiMode('daftar')}>
+                Belum punya akun? Daftar
+              </button>
+              <button type="button" style={s.link} onClick={() => gantiMode('lupa')}>
+                Lupa kata sandi?
+              </button>
+            </>
+          ) : (
+            <button type="button" style={s.link} onClick={() => gantiMode('masuk')}>
+              Kembali ke halaman masuk
+            </button>
+          )}
+        </div>
       </form>
     </div>
   )

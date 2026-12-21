@@ -1,0 +1,317 @@
+# Laporan Implementasi Revisi Client
+
+Isi Bagian D (implementasi dan pengujian ulang) untuk 10 item masukan pada
+`revisi-client.md`. Kriteria penerimaan dicentang **hanya** bila sudah diuji.
+
+## Rekapitulasi
+
+| REV | Status | Commit | File utama |
+|---|---|---|---|
+| REV-001 | Selesai implementasi, menunggu uji akun nyata | `17cd955` | `src/peran.js`, `src/main.jsx`, `src/stokService.js`, `firestore.rules` |
+| REV-002 | Selesai implementasi dan diuji di produksi | `12d2f07` | `src/main.jsx`, `src/stokService.js` |
+| REV-003 | Selesai implementasi dan diuji di produksi | `9396424` | `src/pengeluaran.js`, `src/stokService.js`, `src/main.jsx` |
+| REV-004 | Selesai implementasi, menunggu uji data nyata | `e4af9e3` | `src/laporan.js`, `src/main.jsx` |
+| REV-005 | Selesai implementasi | `6e244ed` | `src/kategori.js` |
+| REV-006 | Selesai implementasi dan diuji di produksi | `fe75997` | `src/kategori.js`, `src/main.jsx`, `src/stokService.js` |
+| REV-007 | Selesai implementasi, menunggu uji perangkat | `d8ad880` | `src/main.jsx`, `src/stokService.js` |
+| REV-008 | Selesai implementasi, menunggu uji perangkat | `c0b6666` | `src/main.jsx`, `UJI-BARKODE.md` |
+| REV-009 | Belum dibangun (menunggu keputusan biaya) | – | `KAJIAN-REV-009-010.md` |
+| REV-010 | Belum dibangun (menunggu lingkup) | – | `KAJIAN-REV-009-010.md` |
+
+## Yang sudah diuji
+
+- `npm run build` lulus pada setiap commit.
+- Perhitungan laporan: `jumlahRingkasan` menjumlahkan `operasional`; keuntungan
+  bersih = (omzet − HPP) − operasional. Contoh: omzet 150.000, HPP 90.000,
+  operasional 20.000 → kotor 60.000, bersih 40.000.
+- Validasi kategori: kosong, kembar (tanpa beda huruf besar-kecil), dan >24
+  karakter ditolak; nama baru yang sah diterima; kategori tak dikenal memakai
+  ikon/warna bawaan.
+- Matriks izin: operator = dashboard, kasir, data barang, barang masuk, opname,
+  biaya operasional; kasir = dashboard, kasir; admin = semua termasuk laporan
+  dan pengguna. Peran tak dikenal diperlakukan sebagai operator.
+- Halaman login tampil dan aplikasi ter-mount di dev server (tanpa error impor).
+- **Firestore Rules dipublikasikan dan diuji langsung di project `biber-food`
+  (16 Des 2026).** Uji dilakukan lewat REST API memakai token tiap peran:
+  - peran akun yang ada: `admin@gmail.com` = admin, `owner@biber.com` = admin,
+    `operator@gmail.com` = operator, `kasir@gmail.com` = kasir;
+  - kasir: baca `pengeluaran` ditolak, buat/hapus `pengeluaran` ditolak,
+    baca daftar `users` ditolak, baca `users/{uid}` sendiri boleh, baca
+    `barang` boleh, ubah peran sendiri ditolak;
+  - operator: baca + buat `pengeluaran` boleh, hapus ditolak;
+  - admin: baca + hapus `pengeluaran` boleh, baca daftar `users` boleh;
+  - tanpa login: semua ditolak (`PERMISSION_DENIED`).
+  Dokumen uji yang dibuat sudah dihapus (koleksi `pengeluaran` kembali kosong).
+
+## Perbaikan setelah uji awal
+
+- `5a8a367` — klik menu terlarang tidak lagi langsung di-redirect; kartu
+  "Akses ditolak" tetap tampil sampai pengguna menekan "Kembali ke Dashboard"
+  (redirect hanya saat peran akun berubah).
+- `bdef7a5` — `pengeluaran` hanya bisa dibaca operator/admin; kasir tidak lagi
+  punya izin baca koleksi biaya operasional.
+
+## Uji di produksi — https://biber-food.web.app (20 Des 2026)
+
+Build yang diuji identik dengan hasil build lokal (hash `assets/index-B65c-Noi.js`
+sama: `117dcacc…90a19c9`), jadi ini build `feat/revisi-client` terakhir, bukan
+build lama. Login memakai akun `owner@biber.com` (peran `admin`).
+
+- Kredensial `owner@biber.com` / `admin123` diverifikasi lewat endpoint
+  Identity Toolkit (`accounts:signInWithPassword`) — endpoint yang sama dipakai
+  form login; hasil HTTP 200, uid `vwibogf6aVVh0ss6j3A3qKANcR93`. Sesi di
+  browser disuntik dari token itu, bukan dari isian form.
+- Header menampilkan badge "Admin", sidebar 8 menu (Dashboard, Kasir,
+  Data Barang, Barang Masuk, Stok Opname, Biaya Operasional, Laporan Keuangan,
+  Pengguna) + Pengaturan.
+- REV-002: cari "ASTOR mini" (SKU-001), buka modal edit (data terisi: harga
+  beli 1.800, jual 2.500, min 5, satuan pcs, kategori Snack), ubah harga jual
+  2.500 → 3.000, simpan. Toast "Perubahan barang berhasil disimpan", tabel
+  langsung berubah, `barang/SKU-001.hargaJual` = 3.000, `updatedAt` ikut
+  berubah, jumlah dokumen `barang` tetap 138 (tidak ada duplikat). Nilai
+  dikembalikan ke 2.500 setelah uji.
+- REV-003: isi tanggal 20 Des 2026, keterangan, nominal 15.000 pada form
+  Biaya Operasional → tersimpan (dicatat oleh `owner@biber.com`), rekap
+  Bulanan 2 catatan/25.000, Harian 1 catatan/15.000, Mingguan dan Tahunan
+  2 catatan/25.000. Halaman Laporan (periode harian) ikut menampilkan
+  "Biaya operasional (Rp 15.000)" dan bersih -Rp 15.000. Catatan uji dihapus
+  lewat tombol hapus (konfirmasi tampil, data hilang, rekap balik 1/10.000).
+- REV-006: di modal Tambah barang, isi "Uji QA" → tombol "Tambah kategori" →
+  toast "Kategori Uji QA ditambahkan", opsi muncul dan otomatis terpilih.
+  Barang uji (kategori Uji QA) tersimpan (`SKU-179…`), dan setelah reload
+  halaman kategori "Uji QA" masih ada di dropdown (tersimpan di
+  `pengaturan/kategori`). Barang uji dan dokumen `pengaturan/kategori` sudah
+  dihapus; `barang` kembali 138 dokumen, `pengeluaran` 1 dokumen.
+- Tidak ada error console di semua langkah (`window.__qa_errors` kosong).
+
+Temuan tambahan saat uji produksi: `index.html` tidak punya `<head>` sama sekali
+(tanpa `<!doctype>`, `lang`, `charset`, `<title>`, dan `meta viewport`). Akibat
+yang terukur: di layar HP 390 px, `window.innerWidth` = 980 sehingga semua
+aturan `@media(max-width:700px)` di `style.css` mati dan aplikasi tampil
+diperkecil seperti desktop. Setelah `meta viewport` ditambahkan,
+`innerWidth` = 390, sidebar tersembunyi, tombol menu HP muncul, dan
+`scrollWidth` = 390 (tidak ada geser horizontal). Perbaikan: `1629e74`
+(`index.html` + `public/favicon.svg`). Sudah dideploy ulang ke hosting
+(`firebase deploy --only hosting`, 20 Des 2026) dan diverifikasi di
+`https://biber-food.web.app` dengan emulasi layar 390×844: `lang` = id,
+`meta viewport` ada, `innerWidth` 390, `scrollWidth` 390, sidebar
+`display:none`, tombol menu HP `flex`, halaman Kasir satu kolom dengan grid
+produk 2 kolom (138 barang), dan tabel Data Barang menggeser di dalam kartu
+(674 px di kartu 352 px) tanpa menggeser halaman. Hash `assets/index-B65c-Noi.js`
+tetap sama karena yang berubah hanya `index.html`.
+
+Catatan anomali `transaksi` kosong: `ringkasanHarian` (18 Nov, 19 Nov, 16 Des)
+berisi omzet/transaksi, tetapi koleksi `transaksi` 0 dokumen. `seed/seed.mjs`
+tidak menyentuh `transaksi` maupun `ringkasanHarian`; yang bisa mengosongkan
+`transaksi` adalah `seed/hapus.mjs` (`--koleksi=transaksi --hapus`). Jadi
+ringkasan adalah sisa penjualan nyata yang dokumen transaksinya sudah dihapus,
+bukan bug aplikasi — dampaknya hanya daftar "Transaksi terbaru" di Laporan
+kosong sampai ada penjualan baru.
+
+## Pendaftaran akun, persetujuan admin, dan lupa kata sandi (20 Des 2026)
+
+Di luar daftar 10 revisi client, atas permintaan pemilik aplikasi:
+
+- Halaman **Daftar** (nama, email, kata sandi) di `Login.jsx`. Pendaftaran
+  memakai `createUserWithEmailAndPassword` + `updateProfile` (nama tampil) lalu
+  `daftarkanPengguna` menulis `users/{uid}` dengan `role: "menunggu"`.
+- Peran baru `menunggu`: tidak punya menu (`IZIN_MENU.menunggu = []`) dan
+  aplikasi hanya menampilkan halaman "Menunggu persetujuan admin" (nama, email,
+  tombol Keluar, dan "Periksa status sekarang"). Halaman memeriksa ulang tiap
+  20 detik, jadi setelah admin menyetujui akun langsung masuk tanpa reload.
+  Peran kosong/tak dikenal juga diperlakukan sebagai `menunggu`.
+- Menu **Pengguna**: akun `menunggu` tampil dengan badge "Menunggu" dan tombol
+  **Setujui**; admin memilih peran (default Operator) lalu menyimpan. Jumlah
+  akun menunggu tampil di subjudul halaman.
+- Tombol **Keluar** ditambahkan di header (ikon gembok keluar) selain tombol
+  Keluar yang sudah ada di sidebar dan di halaman tunggu.
+- **Lupa kata sandi**: tautan di halaman masuk mengirim email pengaturan ulang
+  (`sendPasswordResetEmail`) dan menampilkan pesan konfirmasi.
+- `firestore.rules`:
+  - `users` create hanya boleh `role == 'menunggu'` dan `email` sama dengan
+    email token; update/delete tetap hanya admin;
+  - semua `allow read: if masuk()` di luar `users` diganti `staf()`
+    (admin/operator/kasir): `barang`, `transaksi`, `pergerakanStok`,
+    `ringkasanHarian`, `pengaturan`;
+  - `pengeluaran` tidak dilonggarkan: baca/tulis tetap operator+admin, hapus
+    admin.
+
+Bukti uji (build produksi setelah deploy rules + hosting):
+- Daftar lewat form: akun `qa.daftar…` dibuat, `users/{uid}` = `role menunggu`,
+  aplikasi menampilkan halaman tunggu.
+- Rules per peran (REST dengan token tiap akun): `menunggu` ditolak di
+  `barang`, `transaksi`, `pengeluaran`, `pengaturan` (403) tetapi boleh membaca
+  `users/{uid}` sendiri; `kasir` boleh `barang/transaksi/ringkasanHarian/
+  pergerakanStok/pengaturan`, tetap **ditolak** di `pengeluaran` dan `users`;
+  `operator` boleh `pengeluaran`, ditolak di `users`; `admin` boleh semuanya.
+- Create `users` dengan role `operator`/`kasir`/`admin` atau email tidak cocok
+  token ditolak 403; role `menunggu` dengan email cocok diterima (200).
+- Persetujuan lewat UI: akun menunggu → badge "Menunggu" → pilih Kasir →
+  Setujui → `users/{uid}.role` = `kasir`, dan akun itu masuk dengan badge
+  Kasir serta menu Dashboard + Kasir saja.
+- Uji polling: akun `qa.poll…` di halaman tunggu, disetujui sebagai Operator
+  dari sesi admin lain, lalu halaman berubah sendiri jadi dashboard Operator
+  (menu 6, tanpa Laporan & Pengguna) tanpa reload.
+- Lupa kata sandi mengirim tautan untuk akun uji dan menampilkan pesan sukses.
+- Tidak ada error console di semua langkah.
+- Akun uji `qa.daftar…`, `qa.rules…`, `qa.poll…` beserta dokumen `users`-nya
+  sudah dihapus; `users` kembali 4 akun (admin, operator, kasir, owner).
+
+## Lonceng notifikasi header (20 Des 2026)
+
+Ikon lonceng di header sekarang tombol dropdown (`Lonceng` di `main.jsx`,
+data di `src/notifikasi.js`):
+
+- **Stok menipis/habis** (semua peran): ringkasan angka "N barang stok habis"
+  (atau "N barang stok menipis") + 5 barang teratas yang paling kritis.
+  Dihitung dari daftar `barang` yang sudah dimuat App — tanpa query baru.
+- **Akun menunggu persetujuan** (hanya admin): jumlah akun ber-role `menunggu`
+  dari daftar `users` yang sudah dimuat untuk menu Pengguna; query `users`
+  memang hanya dijalankan saat peran admin (rules: baca daftar users = admin).
+- **Barang masuk belum diproses** (hanya admin/operator): query
+  `pergerakanStok` dengan `diproses == false`, dibatasi 50 dokumen, tanpa
+  index tambahan; kasir tidak menjalankan query ini dan rules juga menolak
+  baca `pergerakanStok` untuk kasir.
+- Klik item pindah halaman (stok → Data Barang, atau Dashboard untuk kasir
+  yang tidak berhak membuka Data Barang; akun → Pengguna; barang masuk →
+  Barang Masuk). Panel menutup saat item diklik, klik di luar, atau Escape.
+- Titik merah hanya tampil bila ada minimal satu peringatan.
+- Status "diproses": `simpanBarangMasuk` menulis `diproses: false`; halaman
+  Barang Masuk punya tabel "Menunggu diproses" dengan tombol **Tandai
+  diproses** / **Tandai semua** (`tandaiBarangMasukDiproses`, satu transaksi).
+  Dokumen lama tanpa field `diproses` dianggap sudah diproses (tidak ikut
+  dihitung), jadi data lama tidak membanjiri lonceng.
+- Badge angka pada menu Barang Masuk tidak lagi hardcode `3`; mengikuti jumlah
+  barang masuk yang belum diproses.
+
+Bukti uji (prod build, emulasi desktop; data uji disiapkan lalu dihapus):
+- Admin: titik merah tampil, panel berisi 3 item — "135 barang stok habis" +
+  5 nama teratas, "1 akun menunggu persetujuan", "2 barang masuk belum
+  diproses". Klik item stok → halaman Data Barang dan panel tertutup; klik di
+  luar dan Escape juga menutup.
+- Kasir: panel hanya berisi peringatan stok (tanpa akun/barang masuk), tidak
+  ada error console (tidak ada query users/pergerakanStok yang ditolak).
+  Klik item stok masuk ke Dashboard, bukan "Akses ditolak" — celah ini ketemu
+  saat uji dan sudah diperbaiki.
+- Operator: panel berisi stok + "1 barang masuk belum diproses", tanpa item
+  akun; menandai diproses dari halaman Barang Masuk berhasil (toast, tabel
+  kosong, item lonceng hilang).
+- Tandai satu per dokumen dan "Tandai semua" sama-sama menurunkan angka di
+  tabel dan lonceng (2 → 1 → 0).
+- `firestore.rules`: baca `pergerakanStok` dipersempit ke admin/operator
+  (sebelumnya termasuk kasir); tidak ada perubahan izin lain.
+- Dokumen uji (`pergerakanStok` qa-masuk-*) dan akun uji `qa-pending` sudah
+  dihapus.
+
+## Masuk dengan Google (20 Des 2026)
+
+- Tombol **Masuk dengan Google** di `Login.jsx`, di bawah tombol Masuk dengan
+  pemisah "atau"; hanya tampil pada mode masuk (bukan Daftar/Lupa sandi).
+  Memakai `GoogleAuthProvider` + `signInWithPopup`, dengan
+  `prompt: 'select_account'` supaya pengguna bisa memilih akun.
+- Login pertama: `cred.user` → `daftarkanPengguna({ uid, email, nama })` menulis
+  `users/{uid}` dengan role `menunggu`, nama dari `displayName` Google dan
+  email dari akun Google. Bila dokumen gagal ditulis, `usePeran` di
+  `main.jsx` membuatnya lagi saat aplikasi dimuat.
+- Alur sesudahnya sama: halaman "Menunggu persetujuan admin" sampai admin
+  memilih peran di menu Pengguna. Admin yang menekan tombol ini langsung masuk
+  dengan perannya sendiri (dokumen tidak ditimpa).
+- `firestore.rules` **tidak diubah**: aturan `users` create (role `menunggu`,
+  email = email token) sudah cukup untuk akun Google.
+- Pesan error bahasa Indonesia:
+  - popup ditutup pengguna (`auth/popup-closed-by-user`,
+    `auth/cancelled-popup-request`) → "Jendela masuk Google ditutup. Coba lagi
+    bila ingin memakai akun Google";
+  - popup diblokir (`auth/popup-blocked`) → "…diblokir browser. Izinkan popup
+    untuk situs ini, lalu coba lagi";
+  - email sudah terdaftar dengan metode lain
+    (`auth/account-exists-with-different-credential`) → "Email <email> sudah
+    terdaftar dengan kata sandi…" (email diambil dari `err.customData.email`);
+  - provider belum aktif (`auth/operation-not-allowed`) dan domain belum
+    diizinkan (`auth/unauthorized-domain`) juga punya pesan sendiri.
+
+Bukti uji:
+- Provider `google.com` aktif di project `biber-food` (probe REST
+  `accounts:signInWithIdp` dengan token bohong dijawab `INVALID_IDP_RESPONSE`,
+  bukan `OPERATION_NOT_ALLOWED`).
+- Halaman masuk produksi menampilkan urutan: Masuk → "atau" → Masuk dengan
+  Google → tautan Daftar/Lupa sandi; tidak ada error console.
+- Klik tombol di browser otomasi (popup selalu diblokir di mode headless)
+  memunculkan pesan "Jendela masuk Google diblokir browser…" — jalur error
+  `auth/popup-blocked` terbukti sampai layar.
+- **Belum diuji**: login Google sungguhan (butuh akun Google dan popup nyata);
+  jalur `popup-closed-by-user` dan `account-exists-with-different-credential`
+  baru terverifikasi lewat pemetaan kode.
+
+## Yang belum diuji (butuh akun/data/perangkat nyata)
+
+- Isian form login dengan klik manual (kredensial sudah diverifikasi lewat
+  endpoint Identity Toolkit yang sama, sesi uji disuntik dari token).
+- CRUD peran pengguna pada data nyata lewat aplikasi (menu Pengguna).
+- Scanner USB dan kamera (isi tabel `UJI-BARKODE.md`).
+
+## Checklist kriteria penerimaan
+
+REV-001 (diuji 16 Des 2026 di build `feat/revisi-client`, login token Firebase
+per peran, bukan form password)
+- [x] Login dengan akun tiap peran berhasil — kasir@gmail.com, operator@gmail.com,
+      admin@gmail.com/owner@biber.com; badge header menampilkan peran akun.
+- [x] Menu hanya tampil sesuai izin peran — kasir: Dashboard, Kasir; operator:
+      + Data Barang, Barang Masuk, Stok Opname, Biaya Operasional; admin: + Laporan
+      Keuangan, Pengguna.
+- [x] Akses langsung ke halaman terlarang ditolak — kasir klik "Kelola stok"
+      menampilkan kartu "Akses ditolak" yang menetap (dicek pada 1,5 s dan 3,5 s)
+      plus tombol "Kembali ke Dashboard".
+
+REV-002 (diuji 20 Des 2026 di produksi `biber-food.web.app`, akun admin)
+- [x] Cari produk yang sudah ada, buka datanya, ubah dan simpan — "ASTOR mini"
+      (SKU-001), harga jual 2.500 → 3.000, tersimpan dan nilai dikembalikan.
+- [x] Jumlah entri produk tidak bertambah setelah simpan — `barang` tetap 138
+      dokumen; `updatedAt` SKU-001 berubah, bukan dokumen baru.
+
+REV-003 (diuji 20 Des 2026 di produksi)
+- [x] Input tanggal, keterangan, dan nominal pengeluaran — 20 Des 2026, uji
+      REV-003, Rp 15.000; tersimpan dengan `dibuatOleh` owner@biber.com.
+- [x] Data tersimpan dan muncul di rekap periode yang tepat — Harian 1/15.000,
+      Mingguan & Bulanan & Tahunan 2/25.000; catatan uji lalu dihapus.
+
+REV-004 (diuji 16 Des 2026 lewat halaman Laporan Keuangan akun admin)
+- [x] Laporan menampilkan penjualan kotor, diskon, HPP, keuntungan kotor,
+      biaya operasional, keuntungan bersih — data uji: omzet 5.000, HPP 3.600,
+      operasional 10.000.
+- [x] Keuntungan bersih = keuntungan kotor − biaya operasional — tampil
+      "Keuntungan kotor Rp 1.400", "Biaya operasional (Rp 10.000)",
+      "Keuntungan bersih -Rp 8.600".
+
+REV-005
+- [x] Kategori Sales tersedia untuk barang titipan (diverifikasi di kode).
+- [x] Kategori Lainnya tetap dapat dipilih.
+
+REV-006 (diuji 20 Des 2026 di produksi)
+- [x] Pengguna dapat menambahkan nama kategori sendiri — "Uji QA" ditambahkan
+      dari modal barang, toast konfirmasi, opsi otomatis terpilih.
+- [x] Kategori itu dapat dipakai pada produk baru — barang uji tersimpan
+      dengan kategori "Uji QA"; setelah reload kategori masih tersedia
+      (`pengaturan/kategori`). Data uji sudah dihapus.
+
+REV-007
+- [ ] Barcode produk terdaftar dipindai di kasir.
+- [ ] Barang yang benar masuk keranjang dan jumlah transaksi tercatat.
+
+REV-008
+- [ ] Uji barcode 1D dan QR/2D dengan perangkat yang sesuai.
+- [ ] Catat format yang terbaca dan yang tidak didukung.
+
+REV-009 — menunggu keputusan client (lihat kajian).
+REV-010 — menunggu keputusan lingkup (lihat kajian).
+
+## Langkah sebelum pengujian ulang
+
+1. ~~Publish `firestore.rules`~~ — sudah dipublikasikan ke `biber-food`
+   (16 Des 2026, `firebase deploy --only firestore:rules`).
+2. Peran akun sudah terisi di `users/{uid}` (`admin@gmail.com` dan
+   `owner@biber.com` = admin, `operator@gmail.com` = operator,
+   `kasir@gmail.com` = kasir); akun baru otomatis tercatat sebagai Operator.
+3. Siapkan barang dengan `barcode` terisi untuk uji scanner.
+4. Build produksi `https://biber-food.web.app` sudah memuat semua perbaikan
+   (hash asset JS sama dengan `dist/` lokal, diverifikasi 20 Des 2026).
