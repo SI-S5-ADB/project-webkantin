@@ -971,6 +971,56 @@ daftar bertahap 24 + memo (Kasir 136→24 kartu, DOM 1.186→404), thumbnail Web
 cache `/assets/**` & `/img/**` immutable — semuanya masih aktif dan terverifikasi
 di deploy ini.
 
+## Penguatan keamanan — Langkah 1: Firestore Rules (22 Des 2026)
+
+**Celah yang ditutup**
+- `barang`: dulu `allow write: if staf()` sehingga kasir bisa membuat,
+  menghapus, dan mengubah harga. Sekarang kasir hanya boleh `update` dengan
+  `affectedKeys().hasOnly(['stok'])` dan `stok` angka >= 0; create/delete
+  hanya operator/admin.
+- `transaksi`: kasir hanya boleh membuat; update/delete hanya admin.
+- `pengaturan/toko`: read `masuk()` → `staf()`, jadi peran "menunggu" ditolak.
+- `pengeluaran`, `pergerakanStok`, `pengaturan/kategori`: pola
+  `masuk() && peranSaya() in [...]` diganti helper `operatorAtauAdmin()` yang
+  selalu memeriksa `exists(users/{uid})` lebih dulu.
+- Validasi tipe/rentang ditambahkan untuk semua koleksi: angka >= 0, ukuran
+  teks, tanggal `YYYY-MM-DD` (bulan 01-12, hari 01-31), `waktu is timestamp`,
+  `items` list 1..200, `bayar >= total`, `kembalian >= 0`, dan `affectedKeys`
+  yang diizinkan pada update (pergerakanStok hanya `diproses`, users hanya
+  `role` in admin/operator/kasir/menunggu, ringkasanHarian hanya kunci yang
+  dikenal).
+- Admin tidak bisa menghapus dokumen `users` miliknya sendiri (mencegah
+  kehilangan admin terakhir). Nama field divalidasi sesuai yang ditulis
+  aplikasi (`nama`, `hargaJual`, `hargaModal`, `batasMinimal`, `stok`, ...),
+  dengan alias lama (`name`/`sell`/`buy`/`stock`/`min`) tetap diterima agar
+  barang lama tidak terkunci.
+- Validasi hanya dipasang pada create/update; `read` tidak boleh menyentuh
+  `request.resource` (kalau tidak, semua pembacaan akan ditolak).
+
+**Tes** — `scripts/uji-rules.mjs` menjalankan 83 kasus lewat Firebase Rules API
+`projects:test` (tidak butuh Java/emulator), dengan `functionMocks` untuk
+`get`/`exists` per peran: **83/83 sesuai harapan**.
+Selain itu 28 kasus dijalankan terhadap aturan yang **sudah dideploy** dengan
+akun sungguhan (email+sandi, lalu dokumen peran dibuat sendiri seperti alur
+aplikasi): **28/28 sesuai** —
+kasir baca barang 200, patch stok 200, patch harga 403, stok negatif 403,
+simpan transaksi 200, hapus transaksi 403, baca pengeluaran 403, baca toko 200,
+tulis toko 403, baca pergerakanStok 403 · operator baca pengeluaran 200, buat &
+hapus barang 200, ubah harga 200, simpan pengeluaran 200, tulis toko 403 ·
+menunggu baca barang/toko/transaksi 403, baca akun sendiri 200 · admin hapus
+transaksi/pengeluaran 200, ubah peran 200, ubah nama akun 403, hapus akun
+sendiri 403, hapus akun lain 200 · tanpa login 401.
+
+**Uji end-to-end di UI (peran kasir)**: login kasir → Kasir → BORI-BORI 1 pcs →
+Bayar & simpan → "Transaksi berhasil disimpan dan stok diperbarui"; dokumen
+transaksi, stok berkurang, dan `ringkasanHarian` hari itu tercipta. Semua data
+uji dihapus kembali (transaksi, ringkasan hari itu, stok SKU-005 kembali 0, akun
+uji dihapus).
+
+**Catatan**: `ringkasanHarian` tetap diagregasi dari klien, jadi rules hanya
+menjaga bentuk/tipe, bukan integritas angka. Integritas penuh butuh Cloud
+Functions (di luar cakupan langkah ini).
+
 ## Yang belum diuji (butuh akun/data/perangkat nyata)
 
 - Isian form login dengan klik manual (kredensial sudah diverifikasi lewat

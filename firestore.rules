@@ -1,77 +1,215 @@
-rules_version='2';
+rules_version = '2';
 
-// Aturan Firestore Biber Food POS (REV-001).
-// Semua akses wajib login. Peran dibaca dari users/{uid}.role dan dipakai di
-// server, jadi pembatasan tidak bisa diakali dari sisi tampilan.
-// Dipublikasikan manual di Firebase Console / `firebase deploy --only firestore:rules`.
+// Aturan Firestore Biber Food POS.
+// Semua akses wajib login DAN punya dokumen users/{uid} dengan peran valid
+// (admin, operator, kasir). Peran "menunggu" (belum disetujui admin) ditolak di
+// semua koleksi, kecuali membaca dokumennya sendiri.
+// Nama field mengikuti yang benar-benar ditulis aplikasi (lihat src/stokService.js
+// dan src/hooks/useProdukForm.js); data lama dengan nama Inggris (name/sell/buy/
+// stock/min/category) tetap diterima supaya tidak ada barang yang terkunci.
 service cloud.firestore {
   match /databases/{database}/documents {
     function masuk() {
       return request.auth != null;
     }
+    function akunPath() {
+      return /databases/$(database)/documents/users/$(request.auth.uid);
+    }
+    function adaAkun() {
+      return masuk() && exists(akunPath());
+    }
     function peranSaya() {
-      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
+      return get(akunPath()).data.role;
+    }
+    // Peran yang boleh menyentuh data toko
+    function staf() {
+      return adaAkun() && peranSaya() in ['admin', 'operator', 'kasir'];
+    }
+    function operatorAtauAdmin() {
+      return adaAkun() && peranSaya() in ['operator', 'admin'];
     }
     function admin() {
-      return masuk()
-        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
-        && peranSaya() == 'admin';
-    }
-    function staf() {
-      return masuk()
-        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
-        && peranSaya() in ['operator', 'kasir', 'admin'];
+      return adaAkun() && peranSaya() == 'admin';
     }
 
-    // Peran akun: pengguna hanya bisa membaca perannya sendiri; admin bisa
-    // membaca semua dan mengubah peran. Akun baru hanya boleh membuat
-    // dokumennya sendiri dengan peran "menunggu" (tidak bisa naik peran
-    // sendiri, dan "menunggu" tidak boleh membaca data toko sama sekali).
+    // ---- helper validasi ----
+    function angka(v) {
+      return v is number;
+    }
+    function angkaMin(v) {
+      return v is number && v >= 0;
+    }
+    function angkaOpsional(d, k) {
+      return !(k in d) || angkaMin(d[k]);
+    }
+    function teks(v, maks) {
+      return v is string && v.size() > 0 && v.size() <= maks;
+    }
+    function teksOpsional(d, k, maks) {
+      return !(k in d) || (d[k] is string && d[k].size() <= maks);
+    }
+    // Tanggal 'YYYY-MM-DD' dengan bulan 01-12 dan hari 01-31
+    function tanggalValid(s) {
+      return s is string
+        && s.matches('^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$');
+    }
+    // Kunci yang benar-benar diubah pada update
+    function kunciBaru() {
+      return request.resource.data.diff(resource.data).affectedKeys();
+    }
+
+    // ---- barang ----
+    // Field: nama, kategori, hargaModal, hargaJual, batasMinimal, unit, barcode,
+    // stok, aktif. Kasir hanya boleh mengubah stok (pengurangan saat penjualan).
+    function barangValid() {
+      let d = request.resource.data;
+      return (('nama' in d && teks(d.nama, 80)) || ('name' in d && teks(d.name, 80)))
+        && (('hargaJual' in d && angkaMin(d.hargaJual)) || ('sell' in d && angkaMin(d.sell)))
+        && angkaOpsional(d, 'hargaModal')
+        && angkaOpsional(d, 'buy')
+        && angkaOpsional(d, 'batasMinimal')
+        && angkaOpsional(d, 'min')
+        && angkaOpsional(d, 'stok')
+        && angkaOpsional(d, 'stock')
+        && teksOpsional(d, 'kategori', 40)
+        && teksOpsional(d, 'category', 40)
+        && teksOpsional(d, 'unit', 12)
+        && teksOpsional(d, 'barcode', 64)
+        && (!('aktif' in d) || d.aktif is bool);
+    }
+    match /barang/{kode} {
+      allow read: if staf();
+      allow create: if operatorAtauAdmin() && barangValid();
+      // Kasir: hanya field stok, dan hasil akhirnya angka >= 0
+      allow update: if (operatorAtauAdmin() && barangValid())
+        || (peranSaya() == 'kasir'
+          && kunciBaru().hasOnly(['stok'])
+          && angkaMin(request.resource.data.stok));
+      allow delete: if operatorAtauAdmin();
+    }
+
+    // ---- transaksi ----
+    // Transaksi penjualan hanya dibuat; tidak pernah diubah/dihapus dari aplikasi.
+    function transaksiValid() {
+      let d = request.resource.data;
+      return angkaMin(d.total)
+        && angkaMin(d.bayar)
+        && angkaMin(d.kembalian)
+        && d.bayar >= d.total
+        && d.items is list
+        && d.items.size() > 0
+        && d.items.size() <= 200
+        && d.waktu is timestamp
+        && teks(d.metode, 20)
+        && teksOpsional(d, 'kasir', 120);
+    }
+    match /transaksi/{id} {
+      allow read: if staf();
+      allow create: if staf() && transaksiValid();
+      allow update, delete: if admin();
+    }
+
+    // ---- pengeluaran operasional ----
+    function pengeluaranValid() {
+      let d = request.resource.data;
+      return angkaMin(d.nominal)
+        && teks(d.keterangan, 200)
+        && tanggalValid(d.tanggal)
+        && teksOpsional(d, 'dibuatOleh', 120)
+        && (!('waktu' in d) || d.waktu is timestamp);
+    }
+    match /pengeluaran/{id} {
+      // Validasi hanya untuk penulisan: pada read, request.resource kosong.
+      allow read: if operatorAtauAdmin();
+      allow create, update: if operatorAtauAdmin() && pengeluaranValid();
+      allow delete: if admin();
+    }
+
+    // ---- pergerakan stok (barang masuk & opname) ----
+    function pergerakanValid() {
+      let d = request.resource.data;
+      return teks(d.kode, 64)
+        && ((d.jenis == 'masuk' && angkaMin(d.qty))
+          || (d.jenis == 'opname' && angka(d.qty)))
+        && d.waktu is timestamp
+        && (!('hargaBeli' in d) || angkaMin(d.hargaBeli))
+        && (!('diproses' in d) || d.diproses is bool);
+    }
+    match /pergerakanStok/{id} {
+      // Validasi hanya untuk penulisan: pada read, request.resource kosong.
+      allow read: if operatorAtauAdmin();
+      allow create: if operatorAtauAdmin() && pergerakanValid();
+      // Hanya penanda "sudah diproses" yang boleh diubah
+      allow update: if operatorAtauAdmin()
+        && kunciBaru().hasOnly(['diproses'])
+        && request.resource.data.diproses is bool;
+      allow delete: if admin();
+    }
+
+    // ---- ringkasan harian ----
+    // Diagregasi dari klien (kasir menambah omzet/hpp, operator menambah
+    // operasional). Hanya kunci yang dikenal dan bertipe angka yang diterima;
+    // operasional boleh negatif karena penghapusan pengeluaran menguranginya.
+    function ringkasanValid() {
+      let d = request.resource.data;
+      return tanggalValid(d.tanggal)
+        && (!('omzet' in d) || angka(d.omzet))
+        && (!('hpp' in d) || angka(d.hpp))
+        && (!('operasional' in d) || angka(d.operasional))
+        && (!('transaksi' in d) || angka(d.transaksi))
+        && (!('item' in d) || angka(d.item))
+        && (!('jam' in d) || d.jam is map)
+        && (!('produk' in d) || d.produk is map);
+    }
+    match /ringkasanHarian/{tanggal} {
+      allow read: if staf();
+      allow create: if staf() && ringkasanValid();
+      allow update: if staf()
+        && kunciBaru().hasOnly(['tanggal', 'omzet', 'hpp', 'transaksi', 'item', 'jam', 'produk', 'operasional'])
+        && ringkasanValid();
+    }
+
+    // ---- pengaturan ----
+    match /pengaturan/kategori {
+      allow read: if staf();
+      allow write: if operatorAtauAdmin()
+        && kunciBaru().hasOnly(['daftar'])
+        && request.resource.data.daftar is list
+        && request.resource.data.daftar.size() > 0
+        && request.resource.data.daftar.size() <= 100;
+    }
+    function tokoValid() {
+      let d = request.resource.data;
+      return teks(d.nama, 60)
+        && teksOpsional(d, 'alamat', 200)
+        && teksOpsional(d, 'telepon', 30)
+        && teksOpsional(d, 'strukFooter', 200)
+        && (!('tampilkanLogo' in d) || d.tampilkanLogo is bool)
+        && (!('batasMinimalStandar' in d)
+          || (angkaMin(d.batasMinimalStandar) && d.batasMinimalStandar <= 9999))
+        && (!('updatedAt' in d) || d.updatedAt is timestamp);
+    }
+    match /pengaturan/toko {
+      // Peran "menunggu" tidak boleh membaca pengaturan toko
+      allow read: if staf();
+      allow write: if admin() && tokoValid();
+    }
+
+    // ---- peran akun ----
+    // Pengguna hanya membaca perannya sendiri; admin membaca semua dan mengubah
+    // peran. Akun baru hanya membuat dokumennya sendiri dengan peran "menunggu".
     match /users/{uid} {
       allow read: if masuk() && (request.auth.uid == uid || admin());
       allow create: if masuk()
         && request.auth.uid == uid
         && request.resource.data.role == 'menunggu'
-        && request.resource.data.email == request.auth.token.email;
-      allow update, delete: if admin();
-    }
-
-    // Kasir ikut menulis stok (pengurangan saat transaksi)
-    match /barang/{kode} {
-      allow read: if staf();
-      allow write: if staf();
-    }
-    match /transaksi/{id} {
-      allow read: if staf();
-      allow write: if staf();
-    }
-    // Barang masuk & stok opname: operator dan admin (kasir tidak membaca
-    // riwayat pergerakan stok; lonceng "barang masuk belum diproses" hanya
-    // untuk admin/operator)
-    match /pergerakanStok/{id} {
-      allow read: if masuk() && peranSaya() in ['operator', 'admin'];
-      allow create, update: if masuk() && peranSaya() in ['operator', 'admin'];
-      allow delete: if admin();
-    }
-    // Ringkasan harian ditulis oleh transaksi (kasir) dan pengeluaran (operator/admin)
-    match /ringkasanHarian/{tanggal} {
-      allow read: if staf();
-      allow write: if staf();
-    }
-    // REV-003: pengeluaran operasional (kasir tetap tidak boleh membaca)
-    match /pengeluaran/{id} {
-      allow read, create, update: if masuk() && peranSaya() in ['operator', 'admin'];
-      allow delete: if admin();
-    }
-    // REV-006: daftar kategori tambahan (pengaturan/kategori)
-    match /pengaturan/kategori {
-      allow read: if staf();
-      allow write: if masuk() && peranSaya() in ['operator', 'admin'];
-    }
-    // Pengaturan toko: dibaca semua peran yang login, hanya admin yang menulis
-    match /pengaturan/toko {
-      allow read: if masuk();
-      allow write: if admin();
+        && request.resource.data.email == request.auth.token.email
+        && teks(request.resource.data.nama, 60)
+        && request.resource.data.waktu is timestamp;
+      allow update: if admin()
+        && kunciBaru().hasOnly(['role'])
+        && request.resource.data.role in ['admin', 'operator', 'kasir', 'menunggu'];
+      allow delete: if admin() && uid != request.auth.uid;
     }
   }
 }

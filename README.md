@@ -113,3 +113,14 @@ Semua pasangan teks/latar lolos WCAG AA (lihat `LAPORAN-IMPLEMENTASI.md`).
 
 Collection Firestore: `barang`, `transaksi`, `pergerakanStok`,
 `ringkasanHarian`, `pengeluaran`, `pengaturan`, `users`.
+
+## Uji Firestore Rules
+
+```bash
+node scripts/uji-rules.mjs        # 83 kasus per peran (admin/operator/kasir/menunggu/tanpa login)
+```
+
+Tes memakai Firebase Rules API (`projects:test`), jadi tidak perlu Java atau
+emulator. Butuh `firebase login` (atau env `FIREBASE_ACCESS_TOKEN`). Jalankan
+sebelum `firebase deploy --only firestore:rules`; skrip keluar dengan kode 1
+kalau ada kasus yang tidak sesuai harapan.
