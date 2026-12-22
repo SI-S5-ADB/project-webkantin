@@ -1,0 +1,59 @@
+// Keranjang Kasir: tambah/kurangi qty mengikuti stok, total, dan penyimpanan
+// transaksi lewat stokService (serverTimestamp tetap di sana).
+import { useState } from 'react'
+import { simpanPenjualan } from '../stokService'
+
+export function useKeranjang({ setProducts, notify }) {
+  const [cart, setCart] = useState([])
+
+  const addCart = p => {
+    const stock = p.stock ?? p.stok ?? 0
+    if (stock <= 0) return notify('Stok barang sudah habis')
+    setCart(c => {
+      const found = c.find(x => x.id === p.id)
+      return found
+        ? c.map(x => (x.id === p.id ? { ...x, qty: Math.min(x.qty + 1, stock) } : x))
+        : [...c, { ...p, qty: 1 }]
+    })
+  }
+
+  const changeQty = (id, amount) =>
+    setCart(c =>
+      c.map(x => {
+        if (x.id !== id) return x
+        const stock = x.stock ?? x.stok ?? 0
+        return { ...x, qty: Math.max(1, Math.min(stock, x.qty + amount)) }
+      })
+    )
+
+  const total = cart.reduce((s, x) => s + (x.sell ?? x.hargaJual ?? 0) * x.qty, 0)
+
+  // Mengembalikan true bila transaksi tersimpan (dipakai POS untuk reset form).
+  const complete = async paid => {
+    if (!cart.length) {
+      notify('Pilih barang terlebih dahulu')
+      return false
+    }
+    try {
+      await simpanPenjualan(cart, paid)
+    } catch (err) {
+      console.error('Gagal menyimpan transaksi:', err)
+      notify('Gagal menyimpan transaksi: ' + err.message)
+      return false
+    }
+    setProducts(ps =>
+      ps.map(p => {
+        const x = cart.find(i => i.id === p.id)
+        if (!x) return p
+        const currentStock = p.stock ?? p.stok ?? 0
+        const updated = Math.max(0, currentStock - x.qty)
+        return { ...p, stock: updated, stok: updated }
+      })
+    )
+    setCart([])
+    notify('Transaksi berhasil disimpan dan stok diperbarui')
+    return true
+  }
+
+  return { cart, setCart, addCart, changeQty, total, complete }
+}
