@@ -1,13 +1,12 @@
 import { useMemo } from 'react'
 import { useRingkasan, useTransaksiTerbaru, awalPeriode, kunciTanggal, kelompokRingkasan, produkTerlaris, ringkas, waktuRelatif, kodeTrx } from '../laporan'
-import { format, Foto, Stat, dibanding, persen } from '../ui'
+import { format, Foto, Stat, dibanding } from '../ui'
 import {
   ChevronDown,
   TrendingUp,
   WalletCards,
   PackageSearch,
   AlertTriangle,
-  ArrowUpRight,
   ReceiptText,
 } from 'lucide-react'
 

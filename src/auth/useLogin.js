@@ -10,15 +10,6 @@ import {
 import { auth } from '../firebase'
 import { catatPenggunaGoogle, pesanError, pesanGalatGoogle } from './pesan'
 
-// GoogleAuthProvider + signInWithPopup/Redirect diambil dari modul firebase/auth
-// yang sudah dimuat untuk form email. Referensinya disiapkan sekali di sini
-// supaya klik tombol Google tetap memanggil signInWithPopup tanpa await lebih
-// dulu (syarat agar browser tidak memblokir popup).
-let modAuth = null
-import('firebase/auth').then(m => {
-  modAuth = m
-})
-
 export function useLogin(galatAwal = '') {
   const [mode, setMode] = useState('masuk') // masuk | daftar | lupa
   const [nama, setNama] = useState('')
@@ -56,9 +47,10 @@ export function useLogin(galatAwal = '') {
     setError('')
     setInfo('')
     setLoading(true)
-    // Modul auth sudah dimuat halaman ini (form email); kalau belum siap,
-    // ambil sekarang. Tidak ada await lain sebelum signInWithPopup.
-    const lib = modAuth || (await import('firebase/auth'))
+    // Kode Google (GoogleAuthProvider, signInWithPopup/Redirect) baru diambil
+    // saat tombol diklik. Modul firebase/auth sudah dimuat form email, jadi
+    // impor ini selesai seketika dan popup tetap dianggap tindakan pengguna.
+    const lib = await import('firebase/auth')
     const provider = new lib.GoogleAuthProvider()
     provider.setCustomParameters({ prompt: 'select_account' })
     try {

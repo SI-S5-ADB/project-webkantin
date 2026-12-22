@@ -1,12 +1,12 @@
 // Keranjang Kasir: tambah/kurangi qty mengikuti stok, total, dan penyimpanan
 // transaksi lewat stokService (serverTimestamp tetap di sana).
-import { useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { simpanPenjualan } from '../stokService'
 
 export function useKeranjang({ setProducts, notify }) {
   const [cart, setCart] = useState([])
 
-  const addCart = p => {
+  const addCart = useCallback(p => {
     const stock = p.stock ?? p.stok ?? 0
     if (stock <= 0) return notify('Stok barang sudah habis')
     setCart(c => {
@@ -15,21 +15,24 @@ export function useKeranjang({ setProducts, notify }) {
         ? c.map(x => (x.id === p.id ? { ...x, qty: Math.min(x.qty + 1, stock) } : x))
         : [...c, { ...p, qty: 1 }]
     })
-  }
+  }, [notify])
 
-  const changeQty = (id, amount) =>
-    setCart(c =>
-      c.map(x => {
-        if (x.id !== id) return x
-        const stock = x.stock ?? x.stok ?? 0
-        return { ...x, qty: Math.max(1, Math.min(stock, x.qty + amount)) }
-      })
-    )
+  const changeQty = useCallback(
+    (id, amount) =>
+      setCart(c =>
+        c.map(x => {
+          if (x.id !== id) return x
+          const stock = x.stock ?? x.stok ?? 0
+          return { ...x, qty: Math.max(1, Math.min(stock, x.qty + amount)) }
+        })
+      ),
+    []
+  )
 
-  const total = cart.reduce((s, x) => s + (x.sell ?? x.hargaJual ?? 0) * x.qty, 0)
+  const total = useMemo(() => cart.reduce((s, x) => s + (x.sell ?? x.hargaJual ?? 0) * x.qty, 0), [cart])
 
   // Mengembalikan true bila transaksi tersimpan (dipakai POS untuk reset form).
-  const complete = async paid => {
+  const complete = useCallback(async paid => {
     if (!cart.length) {
       notify('Pilih barang terlebih dahulu')
       return false
@@ -53,7 +56,7 @@ export function useKeranjang({ setProducts, notify }) {
     setCart([])
     notify('Transaksi berhasil disimpan dan stok diperbarui')
     return true
-  }
+  }, [cart, notify, setProducts])
 
   return { cart, setCart, addCart, changeQty, total, complete }
 }

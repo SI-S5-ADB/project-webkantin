@@ -1,7 +1,7 @@
 // App shell: menyusun sidebar, header, dan halaman. Komponen ada di components/,
 // state Firestore & keranjang di hooks/.
 import { useState } from 'react'
-import { LABEL_PERAN, MENUNGGU, boleh, usePeran, useDaftarPengguna } from './peran'
+import { MENUNGGU, boleh, usePeran, useDaftarPengguna } from './peran'
 import { useBarangMasukMenunggu, usePengawasNotif } from './notifikasi'
 import { useSuara } from './suara'
 import { kunciTanggal } from './laporan'

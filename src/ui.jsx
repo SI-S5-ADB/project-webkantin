@@ -9,15 +9,20 @@ export const format = n =>
     maximumFractionDigits: 0,
   }).format(n)
 
-// Foto produk: file di public/img/produk/<kode>.webp. Kalau tidak ada, tampilkan emoji.
-export function Foto({ id, icon, nama }) {
+// Foto produk. Daftar memakai thumbnail 200px di public/img/produk/thumb/<kode>.webp
+// (jauh lebih kecil); gambar asli dipakai bila `asli` diminta (tampilan besar).
+// Kalau file tidak ada, tampilkan emoji.
+export function Foto({ id, icon, nama, asli = false, ukuran = 200 }) {
   const [gagal, setGagal] = useState(false)
   if (!id || gagal) return icon
   return (
     <img
-      src={`/img/produk/${id}.webp`}
+      src={`/img/produk/${asli ? '' : 'thumb/'}${id}.webp`}
       alt={nama || ''}
+      width={ukuran}
+      height={ukuran}
       loading="lazy"
+      decoding="async"
       onError={() => setGagal(true)}
       style={{
         position: 'absolute',

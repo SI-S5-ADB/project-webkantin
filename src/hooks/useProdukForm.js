@@ -1,6 +1,6 @@
 // State & aksi form Data Barang (tambah/edit, kategori baru, peringatan duplikat).
 // Penyimpanan tetap lewat stokService (nama field Firestore tidak berubah).
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { getCategoryMeta, useKategori, validasiKategori } from '../kategori'
 import { simpanBarangBaru, simpanEditBarang, simpanKategoriBaru } from '../stokService'
 
@@ -23,15 +23,15 @@ export function useProdukForm({ products, setProducts, notify }) {
   const [kategoriBaru, setKategoriBaru] = useState('')
   const [form, setForm] = useState(FORM_KOSONG)
 
-  const bukaTambah = () => {
+  const bukaTambah = useCallback(() => {
     setEdit(null)
     setDuplikat(null)
     setForm(FORM_KOSONG)
     setShow(true)
-  }
+  }, [])
 
   // REV-002: modal edit terisi data lama; simpan menimpa dokumen barang/{kode} yang sama
-  const bukaEdit = p => {
+  const bukaEdit = useCallback(p => {
     setEdit(p)
     setDuplikat(null)
     setForm({
@@ -45,7 +45,7 @@ export function useProdukForm({ products, setProducts, notify }) {
       barcode: p.barcode || '',
     })
     setShow(true)
-  }
+  }, [])
 
   const tutup = () => {
     setShow(false)

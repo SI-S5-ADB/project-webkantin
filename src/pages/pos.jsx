@@ -1,5 +1,6 @@
-import { lazy, Suspense, useState, useEffect, useMemo, useRef } from 'react'
+import { lazy, Suspense, useState, useEffect, useMemo, useRef, useCallback } from 'react'
 import { format, Foto, pendekKode } from '../ui'
+import KartuBarang from '../components/KartuBarang'
 import {
   ShoppingBag,
   Search,
@@ -18,29 +19,36 @@ export default function POS({ products, cart, search, setSearch, addCart, change
   const [paid, setPaid] = useState(''), // kosong sampai kasir mengetik
     [cat, setCat] = useState('Semua'),
     [scanKamera, setScanKamera] = useState(false),
-    [sheet, setSheet] = useState(false)
+    [sheet, setSheet] = useState(false),
+    [batas, setBatas] = useState(24)
 
   // REV-007: scanner USB bertindak seperti keyboard (mengetik kode lalu Enter).
-  const produkDariKode = kode => {
-    const c = String(kode || '').trim().toLowerCase()
-    if (!c) return null
-    return (
-      products.find(
-        x => String(x.barcode || '').toLowerCase() === c || String(x.kode || x.id).toLowerCase() === c
-      ) || null
-    )
-  }
+  const produkDariKode = useCallback(
+    kode => {
+      const c = String(kode || '').trim().toLowerCase()
+      if (!c) return null
+      return (
+        products.find(
+          x => String(x.barcode || '').toLowerCase() === c || String(x.kode || x.id).toLowerCase() === c
+        ) || null
+      )
+    },
+    [products]
+  )
 
-  const pindai = kode => {
-    const p = produkDariKode(kode)
-    if (!p) {
-      notify(`Barcode ${pendekKode(kode)} tidak dikenali`)
-      return false
-    }
-    addCart(p)
-    notify(`${p.name || p.nama} masuk keranjang`)
-    return true
-  }
+  const pindai = useCallback(
+    kode => {
+      const p = produkDariKode(kode)
+      if (!p) {
+        notify(`Barcode ${pendekKode(kode)} tidak dikenali`)
+        return false
+      }
+      addCart(p)
+      notify(`${p.name || p.nama} masuk keranjang`)
+      return true
+    },
+    [produkDariKode, addCart, notify]
+  )
 
   // Tangkap ketikan scanner tanpa merebut kolom yang sedang fokus
   useEffect(() => {
@@ -109,13 +117,41 @@ export default function POS({ products, cart, search, setSearch, addCart, change
     return () => window.removeEventListener('keydown', onF9)
   })
 
-  const list = products.filter(p => {
-    const pCat = p.category || p.kategori
-    const pName = (p.name || p.nama || '').toLowerCase()
-    const matchesCat = cat === 'Semua' || pCat === cat
-    const matchesSearch = pName.includes(search.toLowerCase())
-    return matchesCat && matchesSearch
-  })
+  // Pencarian & chip kategori menyaring SELURUH data; render dibatasi 24 kartu
+  // pertama dan ditambah saat discroll atau lewat tombol "Muat lebih banyak".
+  const list = useMemo(
+    () =>
+      products.filter(p => {
+        const pCat = p.category || p.kategori
+        const pName = (p.name || p.nama || '').toLowerCase()
+        const matchesCat = cat === 'Semua' || pCat === cat
+        const matchesSearch = pName.includes(search.toLowerCase())
+        return matchesCat && matchesSearch
+      }),
+    [products, cat, search]
+  )
+  const tampil = useMemo(() => list.slice(0, batas), [list, batas])
+  const adaLagi = list.length > tampil.length
+  const ujung = useRef(null)
+  const pilihBarang = useCallback(p => addCart(p), [addCart])
+
+  // Filter berubah: kembali ke 24 kartu pertama.
+  useEffect(() => {
+    setBatas(24)
+  }, [cat, search])
+
+  // Muat lagi otomatis saat ujung katalog terlihat.
+  useEffect(() => {
+    if (!adaLagi || !ujung.current) return
+    const io = new IntersectionObserver(
+      es => {
+        if (es[0].isIntersecting) setBatas(b => b + 24)
+      },
+      { rootMargin: '240px' }
+    )
+    io.observe(ujung.current)
+    return () => io.disconnect()
+  }, [adaLagi, tampil.length])
 
   return (
     <section className="pos-page">
@@ -149,19 +185,16 @@ export default function POS({ products, cart, search, setSearch, addCart, change
           ))}
         </div>
         <div className="product-grid">
-          {list.map(p => (
-            <button className="product" onClick={() => addCart(p)} key={p.id}>
-              <div className="product-img" style={{ position: 'relative', overflow: 'hidden', background: p.color }}>
-                <Foto id={p.id} icon={p.icon} nama={p.name || p.nama} />
-                <span>
-                  {p.stock ?? p.stok ?? 0} {p.unit || 'pcs'}
-                </span>
-              </div>
-              <b>{p.name || p.nama}</b>
-              <small>{p.category || p.kategori}</small>
-              <strong>{format(p.sell ?? p.hargaJual ?? 0)}</strong>
-            </button>
+          {tampil.map(p => (
+            <KartuBarang key={p.id} produk={p} onPilih={pilihBarang} />
           ))}
+        </div>
+        <div className="daftar-lagi" ref={ujung}>
+          {adaLagi && (
+            <button type="button" className="ghost" onClick={() => setBatas(b => b + 24)}>
+              Muat lebih banyak ({list.length - tampil.length} lagi)
+            </button>
+          )}
         </div>
       </div>
       <div className={'checkout' + (sheet ? ' buka' : '')}>
