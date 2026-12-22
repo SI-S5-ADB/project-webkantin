@@ -6,6 +6,7 @@ import {
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signInWithPopup,
+  signInWithRedirect,
   updateProfile,
 } from 'firebase/auth'
 import { Eye, EyeOff } from 'lucide-react'
@@ -42,6 +43,29 @@ const pesanError = code => {
       return 'Email ini sudah terdaftar dengan kata sandi. Masuk dengan email dan kata sandi, atau pakai "Lupa kata sandi"'
     default:
       return 'Gagal memproses. Coba lagi'
+  }
+}
+
+// Pesan galat masuk Google: kasus email sudah terdaftar dengan metode lain
+// menyertakan alamat emailnya supaya pengguna tahu harus masuk dengan apa.
+export function pesanGalatGoogle(err) {
+  if (err?.code === 'auth/account-exists-with-different-credential') {
+    const email = err.customData?.email || ''
+    return `Email ${email} sudah terdaftar dengan kata sandi. Silakan masuk dengan email dan kata sandi, atau pakai "Lupa kata sandi".`
+  }
+  return pesanError(err?.code)
+}
+
+// Catat akun Google di users/{uid} dengan role "menunggu". Dipakai jalur popup
+// (Login) dan jalur redirect (getRedirectResult di main.jsx). Gagal menulis
+// bukan masalah: usePeran di main.jsx membuat dokumennya saat aplikasi dimuat.
+export async function catatPenggunaGoogle(u) {
+  if (!u) return
+  const nama = u.displayName || (u.email || '').split('@')[0]
+  try {
+    await daftarkanPengguna({ uid: u.uid, email: u.email || '', nama })
+  } catch (err) {
+    console.error('Gagal mencatat pengguna Google:', err)
   }
 }
 
@@ -93,13 +117,13 @@ const GoogleMark = () => (
   </svg>
 )
 
-export default function Login() {
+export default function Login({ galatAwal = '' }) {
   const [mode, setMode] = useState('masuk') // masuk | daftar | lupa
   const [nama, setNama] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
-  const [error, setError] = useState('')
+  const [error, setError] = useState(galatAwal) // galat dari getRedirectResult
   const [info, setInfo] = useState('')
   const [loading, setLoading] = useState(false)
 
@@ -130,27 +154,28 @@ export default function Login() {
     setError('')
     setInfo('')
     setLoading(true)
+    const provider = new GoogleAuthProvider()
+    provider.setCustomParameters({ prompt: 'select_account' })
     try {
-      const provider = new GoogleAuthProvider()
-      provider.setCustomParameters({ prompt: 'select_account' })
+      // Wajib: signInWithPopup dipanggil langsung dari handler klik, tanpa await
+      // sebelumnya, agar browser masih menganggapnya tindakan pengguna.
       const cred = await signInWithPopup(getAuth(), provider)
-      const u = cred.user
-      const nama = u.displayName || (u.email || '').split('@')[0]
-      try {
-        await daftarkanPengguna({ uid: u.uid, email: u.email || '', nama })
-      } catch (err) {
-        // Dokumen gagal ditulis: usePeran di main.jsx akan mencoba membuatnya lagi.
-        console.error('Gagal mencatat pengguna Google:', err)
-      }
+      await catatPenggunaGoogle(cred.user)
     } catch (err) {
-      if (err.code === 'auth/account-exists-with-different-credential') {
-        const email = err.customData?.email || ''
-        setError(
-          `Email ${email} sudah terdaftar dengan kata sandi. Silakan masuk dengan email dan kata sandi, atau pakai "Lupa kata sandi".`
-        )
-      } else {
-        setError(pesanError(err.code))
+      if (err.code === 'auth/popup-blocked') {
+        // Popup diblokir: lanjutkan dengan alur redirect halaman penuh.
+        setInfo('Jendela masuk Google diblokir browser. Mengalihkan ke halaman masuk Google…')
+        try {
+          await signInWithRedirect(getAuth(), provider)
+          return
+        } catch (err2) {
+          setInfo('')
+          setError(pesanGalatGoogle(err2))
+          setLoading(false)
+          return
+        }
       }
+      setError(pesanGalatGoogle(err))
       setLoading(false)
     }
   }

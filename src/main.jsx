@@ -2,8 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { collection, getDocs, orderBy, query } from 'firebase/firestore'
 import { db } from './firebase'
-import { getAuth, onAuthStateChanged, signOut, updateProfile } from 'firebase/auth'
-import Login from './Login'
+import { getAuth, getRedirectResult, onAuthStateChanged, signOut, updateProfile } from 'firebase/auth'
+import Login, { catatPenggunaGoogle, pesanGalatGoogle } from './Login'
 import { simpanPenjualan, simpanBarangMasuk, simpanOpname, simpanBarangBaru, simpanEditBarang, simpanKategoriBaru, simpanPengeluaran, ubahPengeluaran, hapusPengeluaran, simpanPeranPengguna, tandaiBarangMasukDiproses } from './stokService'
 import { ringkasanStok, useBarangMasukMenunggu } from './notifikasi'
 import { getCategoryMeta, useKategori, validasiKategori } from './kategori'
@@ -122,7 +122,8 @@ function App() {
     [authReady, setAuthReady] = useState(false),
     [now, setNow] = useState(new Date()),
     [profilNama, setProfilNama] = useState(''),
-    [editProfil, setEditProfil] = useState(false)
+    [editProfil, setEditProfil] = useState(false),
+    [galatMasuk, setGalatMasuk] = useState('')
 
   // Peran dari akun login (users/{uid}), bukan dropdown manual
   const peran = usePeran(user)
@@ -140,6 +141,18 @@ function App() {
       setAuthReady(true)
     })
     return unsub
+  }, [])
+
+  // Hasil signInWithRedirect (dipakai bila popup Google diblokir browser)
+  // diproses sekali saat halaman dimuat: akun baru dicatat sebagai "menunggu",
+  // dan galatnya (mis. email sudah terdaftar dengan kata sandi) ditampilkan
+  // di halaman masuk.
+  useEffect(() => {
+    getRedirectResult(getAuth())
+      .then(hasil => {
+        if (hasil?.user) catatPenggunaGoogle(hasil.user)
+      })
+      .catch(err => setGalatMasuk(pesanGalatGoogle(err)))
   }, [])
 
   // Jam berjalan: sapaan dan tanggal di header ikut berubah tiap menit
@@ -252,7 +265,7 @@ function App() {
   }
 
   if (!authReady) return <div style={{ padding: 24 }}>Memuat...</div>
-  if (!user) return <Login />
+  if (!user) return <Login galatAwal={galatMasuk} />
 
   const namaTampil = profilNama || user.email?.split('@')[0] || 'Pengguna'
 
