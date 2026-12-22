@@ -400,9 +400,13 @@ export default function App({ user }) {
           <img className="brand-wide" src="/img/logo-biber-wide.jpg" width="150" height="76" alt="Biber Food & Drink" />
           <img className="brand-mark" src="/img/logo-biber.jpg" width="40" height="40" alt="Biber Food & Drink" />
         </div>
-        <div className="store">
+        <div
+          className="store"
+          title="Outlet aktif: Biber Food & Drink"
+          aria-label="Outlet aktif: Biber Food & Drink"
+        >
           <div className="store-icon">🏪</div>
-          <div>
+          <div className="store-text">
             <small>Outlet aktif</small>
             <b>Biber Food & Drink</b>
           </div>
