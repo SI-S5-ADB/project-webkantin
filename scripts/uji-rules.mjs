@@ -60,6 +60,7 @@ const AKUN = {
   operator: 'uid-operator',
   kasir: 'uid-kasir',
   menunggu: 'uid-menunggu',
+  admin2: 'uid-admin2',
 }
 
 const authUntuk = peran =>
@@ -162,6 +163,8 @@ const TOKO_LAMA = {
 }
 const KATEGORI_LAMA = { daftar: ['Snack'] }
 const USERS_MENUNGGU = { email: 'menunggu@biber.test', nama: 'Akun Menunggu', role: 'menunggu', waktu: WAKTU }
+const USERS_ADMIN = { email: 'admin@biber.test', nama: 'Admin', role: 'admin', waktu: WAKTU }
+const USERS_ADMIN2 = { email: 'admin2@biber.test', nama: 'Admin Dua', role: 'admin', waktu: WAKTU }
 
 const f = path => `/databases/(default)/documents/${path}`
 const P = (peran, nama) => (peran === 'tanpa-login' ? 'uid-menunggu' : AKUN[peran])
@@ -264,8 +267,12 @@ uji('admin ubah peran', 'ALLOW', 'admin', 'update', f('users/uid-menunggu'), { r
 uji('admin ubah peran tidak dikenal', 'DENY', 'admin', 'update', f('users/uid-menunggu'), { role: 'dewa' }, USERS_MENUNGGU)
 uji('kasir ubah peran', 'DENY', 'kasir', 'update', f('users/uid-menunggu'), { role: 'admin' }, USERS_MENUNGGU)
 uji('admin ubah nama (bukan peran)', 'DENY', 'admin', 'update', f('users/uid-menunggu'), { nama: 'Nama Baru' }, USERS_MENUNGGU)
+uji('admin hapus akun sendiri', 'DENY', 'admin', 'delete', f('users/uid-admin'), null, USERS_ADMIN)
 uji('admin hapus akun lain', 'ALLOW', 'admin', 'delete', f('users/uid-menunggu'), null, USERS_MENUNGGU)
-uji('admin hapus akun sendiri', 'DENY', 'admin', 'delete', f('users/uid-admin'), null, { ...USERS_MENUNGGU, email: 'admin@biber.test', role: 'admin' })
+uji('admin turunkan peran sendiri', 'DENY', 'admin', 'update', f('users/uid-admin'), { role: 'kasir' }, USERS_ADMIN)
+uji('admin pertahankan peran sendiri', 'ALLOW', 'admin', 'update', f('users/uid-admin'), { role: 'admin' }, USERS_ADMIN)
+uji('admin ubah peran admin lain', 'ALLOW', 'admin', 'update', f('users/uid-admin2'), { role: 'operator' }, USERS_ADMIN2)
+
 
 // ---- jalankan ----
 const kirim = kasus.map(k => {

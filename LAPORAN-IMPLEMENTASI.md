@@ -1021,6 +1021,24 @@ uji dihapus).
 menjaga bentuk/tipe, bukan integritas angka. Integritas penuh butuh Cloud
 Functions (di luar cakupan langkah ini).
 
+### Langkah 1a: penutupan dua celah peran (22 Des 2026)
+
+- `users` **delete**: `allow delete: if admin() && request.auth.uid != uid`
+  (sudah ada sejak langkah 1) — dipersempit penulisannya dan diuji ulang pada
+  rules live: admin menghapus dokumennya sendiri → **403**.
+- `users` **update**: admin tidak boleh menurunkan perannya sendiri.
+  `allow update: if admin() && kunciBaru().hasOnly(['role'])
+   && role in [...] && (request.auth.uid != uid || role == 'admin')`.
+  Bukti pada rules live: admin mengubah perannya sendiri jadi `kasir` → **403**,
+  mengubah ke `admin` (no-op) → 200, admin lain mengubah peran admin lain → 200.
+- Tes `scripts/uji-rules.mjs` bertambah 3 kasus (86 total, **86/86**):
+  `admin hapus akun sendiri` DENY, `admin turunkan peran sendiri` DENY,
+  `admin pertahankan peran sendiri` ALLOW, `admin ubah peran admin lain` ALLOW.
+
+Catatan: kalau Rules Playground menampilkan "Allowed" untuk delete akun sendiri,
+periksa apakah halaman Console memuat ruleset terbit terbaru (ruleset live saat
+ini memuat syarat `request.auth.uid != uid`).
+
 ## Yang belum diuji (butuh akun/data/perangkat nyata)
 
 - Isian form login dengan klik manual (kredensial sudah diverifikasi lewat
