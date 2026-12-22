@@ -1349,6 +1349,40 @@ Bukti produksi (bundle `index-BD3vXfZe.js`, CSS `index-BYs8P9D1.css`):
 - `Cache-Control` tidak berubah: `assets`/`fonts` immutable 1 tahun, `sound`/`robots`
   3600 s, `index.html` no-cache.
 
+#### Catatan COOP "would block the window.closed call" & Listen 400 (22 Des 2026)
+
+Header yang benar-benar dikirim produksi:
+
+```
+cross-origin-opener-policy: same-origin-allow-popups      (enforce, bukan Report-Only)
+cross-origin-embedder-policy: (tidak ada — default unsafe-none)
+```
+
+Pesan Console `Cross-Origin-Opener-Policy policy would block the window.closed
+call` **bukan** dari header kita. Halaman masuk Google sendiri mengirim
+`Cross-Origin-Opener-Policy-Report-Only: same-origin; report-to="AccountsSignInUi"`
+(terverifikasi `curl -D -` ke `accounts.google.com/v3/signin/identifier`), dan
+Chromium melaporkannya di Console halaman pembuka saat Firebase membaca
+`popup.closed`. Bukti bahwa nilai kita bukan penyebabnya: halaman lokal tanpa
+header COOP sama sekali (`unsafe-none`) tetap memunculkan 2 baris pesan yang sama
+saat popup dibuka. Report-Only tidak memblokir apa pun — `signInWithPopup`
+selesai normal. Pesan itu baru hilang kalau alur Google tidak memakai popup:
+jalur redirect (`window.open` dipaksa `null` → `auth/popup-blocked` →
+`signInWithRedirect`) menavigasi ke `accounts.google.com/v3/signin/...` dengan
+**0 baris COOP** di Console.
+
+`Failed to load resource … 400` pada `firestore.googleapis.com/…/Listen/channel`:
+diukur dengan CDP (`Network.responseReceived` + `loadingFailed` + body) selama 5
+skenario — muat login, login token, semua 8 menu, refresh token, logout lewat
+menu profil, login ulang, offline 20 s → online, tab dibekukan 45 s → aktif.
+Hasil: **tidak ada satu pun respons 400**. Yang muncul hanya `net::ERR_ABORTED`
+pada 2–3 request `Listen/channel` tepat saat logout/teardown (klien menutup
+streamnya sendiri) lalu `200` saat listener dibuat ulang, dan
+`ERR_INTERNET_DISCONNECTED` selama offline yang pulih dengan `200`. Jadi 400
+yang terlihat hanyalah sisa resume kanal yang sudah ditutup; CSP tidak
+dilonggarkan untuk ini (pelanggaran CSP akan berbunyi "Refused to connect",
+bukan status 400).
+
 ## Yang belum diuji (butuh akun/data/perangkat nyata)
 
 - Isian form login dengan klik manual (kredensial sudah diverifikasi lewat
