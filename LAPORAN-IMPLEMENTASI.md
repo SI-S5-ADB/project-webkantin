@@ -745,6 +745,60 @@ Bukti uji (produksi `index-DJ9vJ8ul.js`, sesi admin):
   "22 Des 2026" (tanpa penanda).
 - Kasir saat header "8 Des 2026": bill tetap "#0087 · Hari ini".
 
+## Suara & peringatan notifikasi di aplikasi (22 Des 2026)
+
+**Berkas suara:** `public/sound/notif.wav` — dibuat lokal (dua nada 880/1320 Hz,
+0,36 detik, 22.050 Hz mono 16-bit), **15,9 KB** (batas 30 KB). Tanpa server,
+tanpa pustaka, tanpa paket berbayar.
+
+**Pemicu (hanya admin):**
+1. Barang **melintasi** batas menipis: stok sebelumnya `> batasMinimal` lalu
+   `<= batasMinimal` (batas yang sama dengan Data Barang/Dashboard:
+   `stok <= batasMinimal`). Teks "habis" bila stok jadi 0, "menipis" bila masih
+   > 0. Turun lagi dari menipis ke 0 tidak membunyikan ulang, hanya memperbarui
+   teks; barang yang dinaikkan lagi di atas minimum bisa memicu lagi.
+2. Akun baru dengan role `menunggu` muncul di daftar.
+
+**Perilaku:** bunyi pendek + lonceng bergetar (animasi 0,7 s) + titik merah;
+maksimal satu bunyi per 30 detik (getar & daftar tetap diperbarui); beberapa
+barang sekaligus → satu bunyi, teks diringkas ("3 barang baru habis").
+Snapshot pertama setelah halaman dimuat/login hanya jadi acuan, jadi 136 barang
+yang sudah habis tidak membunyikan apa pun. Operator/kasir: pengawas tidak
+aktif (`aktif: role === 'admin'`) dan kontrol suara tidak tampil.
+
+**Autoplay & bisu:** `src/suara.js` membuka audio pada pointerdown/keydown
+pertama (memutar berkas dalam keadaan muted lalu unmute). Bila belum aktif,
+panel lonceng menampilkan **"Ketuk untuk mengaktifkan suara"**; setelah aktif
+tombolnya jadi **Bisukan suara / Aktifkan suara** dan pilihan disimpan di
+`localStorage` (`biber.suara.bisu`).
+
+**Tanpa query baru:** `products` di App dan `users` di `useDaftarPengguna`
+diubah dari `getDocs` sekali menjadi `onSnapshot` pada query yang sama, sehingga
+perubahan stok/akun dari perangkat lain langsung terdeteksi (bukan query
+tambahan). `firestore.rules` tidak diubah.
+
+Bukti uji (build lokal `index-*.js` + produksi `index-DZ6O9z2l.js`, sesi admin,
+`play()` dihitung lewat stub karena headless tanpa perangkat audio):
+- Baseline: panel "136 barang stok habis", tidak ada bunyi/getar, tanpa daftar
+  "baru".
+- Naikkan SKU-002 ke 10 (di atas min 5) → tidak ada bunyi; turunkan ke 0 →
+  bunyi `notif.wav`, getar terdeteksi (MutationObserver), panel
+  "1 barang baru habis".
+- SKU-004 10 → 1 (min 2) → "1 barang baru menipis" + bunyi.
+- Dua pemicu 1,2 detik berjauhan → hanya **satu** bunyi (batas 30 detik),
+  dua getar, dua baris di daftar.
+- Batch tiga barang (SKU-008/009/010) habis bersamaan → satu bunyi, teks
+  "3 barang baru habis" (satu baris).
+- Akun `users/uji-notif-temp` (role menunggu) → getar + "1 akun baru menunggu
+  persetujuan" (bunyi tertahan batas 30 detik, lalu bunyi setelah 32 detik).
+- Sesi **kasir** (uid akun kasir asli): panel tanpa kontrol suara, pemicu stok
+  → 0 bunyi, 0 getar.
+- Autoplay: sebelum interaksi panel menampilkan "Ketuk untuk mengaktifkan
+  suara"; setelah klik nyata → "Bisukan suara"; toggle menyimpan
+  `localStorage` 1/0 dan bertahan setelah reload.
+- Data uji dikembalikan: semua 136 barang stok 0 (kondisi awal), dokumen akun
+  uji dihapus.
+
 ## Yang belum diuji (butuh akun/data/perangkat nyata)
 
 - Isian form login dengan klik manual (kredensial sudah diverifikasi lewat

@@ -67,6 +67,8 @@ src/
   ScanKamera.jsx  pemindai barcode kamera (BarcodeDetector atau @zxing/browser,
                   dimuat lazy saat tombol Scan diklik)
   DatePicker.jsx  kalender popup untuk tombol tanggal di header (dimuat lazy)
+  suara.js        bunyi notifikasi (autoplay-safe, batas 30 detik, simpan bisu)
+  public/sound/   notif.wav (15,9 KB) dipakai src/suara.js
   Login.jsx       form masuk, daftar akun, dan lupa kata sandi
   stokService.js  semua penulisan Firestore lewat tulis() (cek internet,
                   transaksi, kunci anti klik ganda)
