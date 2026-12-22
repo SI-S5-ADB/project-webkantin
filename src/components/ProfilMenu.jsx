@@ -14,6 +14,7 @@ export default function ProfilMenu({ buka, setBuka, peran, role, namaTampil, keP
         onClick={() => setBuka(v => !v)}
         aria-haspopup="menu"
         aria-expanded={buka}
+        aria-label="Akun dan peran"
         title="Akun dan peran"
       >
         <span className="role-teks">{peran.loading ? 'Memuat peran...' : LABEL_PERAN[role]}</span>

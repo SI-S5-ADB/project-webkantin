@@ -1252,6 +1252,33 @@ Bukti UI (build lokal, 360px dan 1280px): tiap kolom `type=password` +
 `aria-pressed` ikut berubah. Login: `paddingRight 52px`, tombol 44x44 di dalam
 batas input.
 
+### Drawer HP: bisa digulir & "Keluar" tidak tertutup (22 Des 2026)
+
+- `index.html`: `<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">`.
+- Drawer (`@media max-width:767.98px`): `height:100vh; height:100dvh; max-height:100dvh;
+  bottom:auto; overflow:hidden`, plus `padding` atas/bawah dengan
+  `env(safe-area-inset-*)` (termasuk `calc(14px + env(safe-area-inset-bottom))`).
+- `.sidebar nav` menjadi area gulir: `flex:1; min-height:0; overflow-y:auto;
+  overscroll-behavior:contain; -webkit-overflow-scrolling:touch`. Header
+  (logo, outlet, label MENU UTAMA) dan `.sidebar-bottom` memakai `flex:none`,
+  jadi footer **bukan fixed** — ia anak terakhir kolom flex dengan jarak aman
+  bawah. `.sidebar-bottom` di HP: `margin-top:6px; padding-top:8px`.
+- Scroll halaman di belakang tetap dikunci (`document.body.style.overflow =
+  'hidden'` saat drawer buka, dikembalikan saat ditutup) dan overlay gelap
+  (`.drawer-back`) menutup drawer saat diketuk.
+- Menu profil pojok kanan atas (`.role-badge`) tetap memuat **Keluar**; ditambah
+  `aria-label="Akun dan peran"` (sebelumnya hanya ikon inisial + title).
+
+Bukti emulator (akun admin, menu terpanjang 9 item) pada 360x640, 390x844,
+landscape 640x360 dan 844x390:
+- tinggi drawer = tinggi layar (640/844/360/390), `overflow:hidden`,
+  `nav` `overflow-y:auto` + `overscroll:contain`, `min-height:0`;
+- menu terakhir (`Pengguna`) tercapai dan terlihat penuh setelah digulir;
+  footer `Pengaturan`/`Keluar` selalu di dalam layar (bottom 576/780/337/321);
+- `position` footer = `static` (bukan fixed); `body overflow` = `hidden` saat
+  buka, `visible` setelah overlay diketuk; overlay hilang saat drawer ditutup;
+- menu profil: `Keluar` ada di dalam layar (97..339px, tinggi 34px).
+
 ## Yang belum diuji (butuh akun/data/perangkat nyata)
 
 - Isian form login dengan klik manual (kredensial sudah diverifikasi lewat
