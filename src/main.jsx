@@ -286,7 +286,7 @@ function App() {
     <div className="shell">
       <aside className="sidebar">
         <div className="brand">
-          <div className="brandmark">B</div>
+          <img className="brandmark" src="/img/logo-b.jpg" width="40" height="40" alt="Biber Food" />
           <div>
             <b>Biber FOOD</b>
             <span>POINT OF SALE</span>

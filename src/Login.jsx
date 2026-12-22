@@ -9,7 +9,7 @@ import {
   signInWithRedirect,
   updateProfile,
 } from 'firebase/auth'
-import { Eye, EyeOff } from 'lucide-react'
+import { Check, Eye, EyeOff } from 'lucide-react'
 import { daftarkanPengguna } from './stokService'
 
 const pesanError = code => {
@@ -70,11 +70,6 @@ export async function catatPenggunaGoogle(u) {
 }
 
 const s = {
-  page: { minHeight: '100vh', display: 'grid', placeItems: 'center', background: '#fff7ee', padding: 16 },
-  card: {
-    width: '100%', maxWidth: 380, background: '#fff', borderRadius: 16, padding: 28,
-    boxShadow: '0 8px 30px rgba(0,0,0,.08)', display: 'grid', gap: 14, fontFamily: 'inherit',
-  },
   input: { width: '100%', padding: '11px 12px', border: '1px solid #e5d5c5', borderRadius: 10, fontSize: 15, boxSizing: 'border-box' },
   passwordWrapper: { position: 'relative', display: 'flex', alignItems: 'center', width: '100%' },
   passwordInput: { width: '100%', padding: '11px 40px 11px 12px', border: '1px solid #e5d5c5', borderRadius: 10, fontSize: 15, boxSizing: 'border-box' },
@@ -225,80 +220,120 @@ export default function Login({ galatAwal = '' }) {
   const tombol = mode === 'daftar' ? 'Daftar' : mode === 'lupa' ? 'Kirim tautan' : 'Masuk'
 
   return (
-    <div style={s.page}>
-      <form style={s.card} onSubmit={onSubmit}>
-        <div style={{ textAlign: 'center' }}>
-          <div style={{ fontSize: 40 }}>🏪</div>
-          <h2 style={{ margin: '4px 0 0' }}>Biber Food & Drink</h2>
-          <p style={{ margin: '4px 0 0', color: '#777' }}>{judul}</p>
-          {subjudul && <p style={{ margin: '6px 0 0', color: '#999', fontSize: 13 }}>{subjudul}</p>}
-        </div>
-
-        {mode === 'daftar' && (
-          <input style={s.input} type="text" placeholder="Nama" value={nama}
-            onChange={e => setNama(e.target.value)} required autoFocus />
-        )}
-        <input style={s.input} type="email" placeholder="Email" value={email}
-          onChange={e => setEmail(e.target.value)} required autoFocus={mode !== 'daftar'} />
-        {mode !== 'lupa' && (
-          <div style={s.passwordWrapper}>
-            <input
-              style={s.passwordInput}
-              type={showPassword ? 'text' : 'password'}
-              placeholder="Kata sandi"
-              value={password}
-              onChange={e => setPassword(e.target.value)}
-              required
-              minLength={mode === 'daftar' ? 6 : undefined}
+    <div className="masuk-page">
+      <div className="masuk-card">
+        <form className="masuk-form" onSubmit={onSubmit}>
+          <div style={{ textAlign: 'center' }}>
+            <img
+              className="masuk-logo"
+              src="/img/logo-biber.jpg"
+              width="96"
+              height="96"
+              alt="Logo Biber Food & Drink"
             />
-            <button
-              type="button"
-              style={s.eyeButton}
-              onClick={() => setShowPassword(v => !v)}
-              aria-label={showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
-            >
-              {showPassword ? <EyeOff size={19} /> : <Eye size={19} />}
-            </button>
+            <h2 style={{ margin: '6px 0 0' }}>Biber Food & Drink</h2>
+            <p style={{ margin: '4px 0 0', color: '#777' }}>{judul}</p>
+            {subjudul && <p style={{ margin: '6px 0 0', color: '#999', fontSize: 13 }}>{subjudul}</p>}
           </div>
-        )}
 
-        {error && <p style={s.error}>{error}</p>}
-        {info && <p style={s.info}>{info}</p>}
-
-        <button style={s.button} type="submit" disabled={loading}>
-          {loading ? 'Memproses...' : tombol}
-        </button>
-
-        {mode === 'masuk' && (
-          <>
-            <div style={s.pemisah}>
-              <span style={s.garis} />
-              atau
-              <span style={s.garis} />
-            </div>
-            <button type="button" style={s.google} onClick={masukGoogle} disabled={loading}>
-              <GoogleMark /> Masuk dengan Google
-            </button>
-          </>
-        )}
-
-        <div style={s.linkRow}>
-          {mode === 'masuk' ? (
-            <>
-              <button type="button" style={s.link} onClick={() => gantiMode('daftar')}>
-                Belum punya akun? Daftar
+          {mode === 'daftar' && (
+            <input style={s.input} type="text" placeholder="Nama" value={nama}
+              onChange={e => setNama(e.target.value)} required autoFocus />
+          )}
+          <input style={s.input} type="email" placeholder="Email" value={email}
+            onChange={e => setEmail(e.target.value)} required autoFocus={mode !== 'daftar'} />
+          {mode !== 'lupa' && (
+            <div style={s.passwordWrapper}>
+              <input
+                style={s.passwordInput}
+                type={showPassword ? 'text' : 'password'}
+                placeholder="Kata sandi"
+                value={password}
+                onChange={e => setPassword(e.target.value)}
+                required
+                minLength={mode === 'daftar' ? 6 : undefined}
+              />
+              <button
+                type="button"
+                style={s.eyeButton}
+                onClick={() => setShowPassword(v => !v)}
+                aria-label={showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
+              >
+                {showPassword ? <EyeOff size={19} /> : <Eye size={19} />}
               </button>
-              <button type="button" style={s.link} onClick={() => gantiMode('lupa')}>
-                Lupa kata sandi?
+            </div>
+          )}
+
+          {error && <p style={s.error}>{error}</p>}
+          {info && <p style={s.info}>{info}</p>}
+
+          <button style={s.button} type="submit" disabled={loading}>
+            {loading ? 'Memproses...' : tombol}
+          </button>
+
+          {mode === 'masuk' && (
+            <>
+              <div style={s.pemisah}>
+                <span style={s.garis} />
+                atau
+                <span style={s.garis} />
+              </div>
+              <button type="button" style={s.google} onClick={masukGoogle} disabled={loading}>
+                <GoogleMark /> Masuk dengan Google
               </button>
             </>
-          ) : (
-            <button type="button" style={s.link} onClick={() => gantiMode('masuk')}>
-              Kembali ke halaman masuk
-            </button>
           )}
-        </div>
-      </form>
+
+          <div style={s.linkRow}>
+            {mode === 'masuk' ? (
+              <>
+                <button type="button" style={s.link} onClick={() => gantiMode('daftar')}>
+                  Belum punya akun? Daftar
+                </button>
+                <button type="button" style={s.link} onClick={() => gantiMode('lupa')}>
+                  Lupa kata sandi?
+                </button>
+              </>
+            ) : (
+              <button type="button" style={s.link} onClick={() => gantiMode('masuk')}>
+                Kembali ke halaman masuk
+              </button>
+            )}
+          </div>
+        </form>
+
+        {/* Panel promosi: hanya desktop (>=768px), disembunyikan di HP */}
+        <aside className="masuk-panel">
+          <img src="/img/logo-biber-wide.jpg" width="150" height="76" alt="Biber Food & Drink" />
+          <div>
+            <h2>Kelola kantin lebih mudah</h2>
+            <p>Satu aplikasi untuk kasir, stok, dan laporan harian.</p>
+          </div>
+          <ul>
+            <li>
+              <Check size={17} aria-hidden="true" />
+              <div>
+                <b>Kasir cepat</b>
+                <span>Total dan kembalian dihitung otomatis</span>
+              </div>
+            </li>
+            <li>
+              <Check size={17} aria-hidden="true" />
+              <div>
+                <b>Stok terpantau</b>
+                <span>Peringatan stok menipis dan barang masuk</span>
+              </div>
+            </li>
+            <li>
+              <Check size={17} aria-hidden="true" />
+              <div>
+                <b>Laporan otomatis</b>
+                <span>Omzet, biaya operasional, dan laba bersih</span>
+              </div>
+            </li>
+          </ul>
+        </aside>
+      </div>
     </div>
   )
 }
