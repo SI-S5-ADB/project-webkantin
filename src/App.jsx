@@ -25,6 +25,7 @@ import {
   AlertTriangle,
   Check,
   Menu,
+  X,
   UsersRound,
 } from 'lucide-react'
 
@@ -246,7 +247,8 @@ export default function App({ user }) {
     [loading, setLoading] = useState(true),
     [now, setNow] = useState(new Date()),
     [profilNama, setProfilNama] = useState(user?.displayName || ''),
-    [editProfil, setEditProfil] = useState(false)
+    [editProfil, setEditProfil] = useState(false),
+    [drawer, setDrawer] = useState(false)
 
   // Peran dari akun login (users/{uid}), bukan dropdown manual
   const peran = usePeran(user)
@@ -256,6 +258,26 @@ export default function App({ user }) {
   // untuk admin/operator — keduanya mengikuti izin Firestore Rules per peran.
   const daftarPengguna = useDaftarPengguna(role === 'admin')
   const masuk = useBarangMasukMenunggu(role === 'admin' || role === 'operator')
+
+  // Drawer sidebar di HP: body tidak boleh ikut ter-scroll saat drawer terbuka,
+  // Escape menutup, dan drawer otomatis menutup saat pindah halaman.
+  useEffect(() => {
+    if (!drawer) return
+    const simpan = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    const escape = e => {
+      if (e.key === 'Escape') setDrawer(false)
+    }
+    window.addEventListener('keydown', escape)
+    return () => {
+      document.body.style.overflow = simpan
+      window.removeEventListener('keydown', escape)
+    }
+  }, [drawer])
+
+  useEffect(() => {
+    setDrawer(false)
+  }, [view])
 
   // Nama tampilan mengikuti akun yang login (sesi ditangani main.jsx)
   useEffect(() => {
@@ -394,7 +416,10 @@ export default function App({ user }) {
 
   return (
     <div className="shell">
-      <aside className="sidebar">
+      <aside className={'sidebar' + (drawer ? ' buka' : '')}>
+        <button type="button" className="drawer-x" onClick={() => setDrawer(false)} aria-label="Tutup menu">
+          <X size={18} />
+        </button>
         <div className="brand">
           {/* Sidebar penuh memakai logo lebar; sidebar lipat/HP memakai logo persegi 40px */}
           <img className="brand-wide" src="/img/logo-biber-wide.jpg" width="150" height="76" alt="Biber Food & Drink" />
@@ -419,7 +444,14 @@ export default function App({ user }) {
             .map(n => {
               const Icon = n.icon
               return (
-                <button key={n.id} onClick={() => setView(n.id)} className={view === n.id ? 'active' : ''}>
+                <button
+                  key={n.id}
+                  onClick={() => {
+                    setView(n.id)
+                    setDrawer(false)
+                  }}
+                  className={view === n.id ? 'active' : ''}
+                >
                   <Icon size={19} />
                   {n.text}
                   {n.id === 'incoming' && masuk.data.length > 0 && <em>{masuk.data.length}</em>}
@@ -428,10 +460,20 @@ export default function App({ user }) {
             })}
         </nav>
         <div className="sidebar-bottom">
-          <button onClick={() => setEditProfil(true)}>
+          <button
+            onClick={() => {
+              setEditProfil(true)
+              setDrawer(false)
+            }}
+          >
             <Settings size={19} /> Pengaturan
           </button>
-          <button onClick={() => signOut(auth)}>
+          <button
+            onClick={() => {
+              setDrawer(false)
+              signOut(auth)
+            }}
+          >
             <LogOut size={19} /> Keluar
           </button>
           <div className="profile" style={{ cursor: 'pointer' }} onClick={() => setEditProfil(true)}>
@@ -444,12 +486,19 @@ export default function App({ user }) {
           </div>
         </div>
       </aside>
+      {drawer && <div className="drawer-back" onClick={() => setDrawer(false)} aria-hidden="true" />}
       <main>
         <header>
           <div className="header-leading">
-            <div className="mobile-menu">
+            <button
+              type="button"
+              className="mobile-menu"
+              aria-label={drawer ? 'Tutup menu' : 'Buka menu'}
+              aria-expanded={drawer}
+              onClick={() => setDrawer(v => !v)}
+            >
               <Menu />
-            </div>
+            </button>
             <img className="header-mark" src="/img/logo-biber.jpg" width="40" height="40" alt="Biber Food & Drink" />
           </div>
           <div className="header-title">
