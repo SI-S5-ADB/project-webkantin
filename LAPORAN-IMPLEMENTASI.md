@@ -523,6 +523,31 @@ Bukti uji:
   headless, sesuai), jalur scanner USB (kode + Enter) dan jalur kotak cari
   (ketik SKU-001 + Enter) sama-sama menambah barang ke keranjang.
 
+## Kartu "Outlet aktif" di sidebar sempit (22 Des 2026)
+
+- Mode sempit (sidebar 70px, ±640–1000px): teks "Outlet aktif" dan nama
+  outlet disembunyikan (`display:none`, bukan lagi `font-size:0` yang tetap
+  memakan tempat), chevron juga disembunyikan. Yang tampil hanya kotak 40×40
+  `border-radius:12px` berisi ikon toko 🏪 (emoji 20px), rata tengah
+  (`margin:0 auto`), jadi sejajar dengan ikon menu lain.
+- Tooltip: `title` + `aria-label` = "Outlet aktif: Biber Food & Drink" pada
+  elemen `.store` (teks yang disembunyikan tidak lagi terbaca pembaca layar).
+- Mode lebar tidak berubah: kartu tetap 217×52, ikon putih 32×32 radius 8,
+  teks dua baris; `white-space: nowrap` dipasang pada `small`/`b` supaya nama
+  outlet tidak pecah per kata.
+- Tidak ada perubahan markup lain (kelas `.store-text` baru pada pembungkus
+  teks agar bisa disembunyikan utuh).
+
+Bukti uji (produksi `https://biber-food.web.app`, sesi admin lalu dihapus):
+- 1280px: sidebar 258px, kartu 217×52, ikon 32×32, teks "Outlet aktif |
+  Biber Food & Drink" satu baris (tinggi 14px, `white-space:nowrap`), tanpa
+  scroll horizontal.
+- 775px: sidebar 70px, kartu 40×40 radius 12px, ikon 40×40, teks & chevron
+  `display:none`, jarak ikon ke tepi kiri/kanan 15/16px (rata tengah),
+  `title` dan `aria-label` terpasang.
+- 360px: sidebar memang disembunyikan (`display:none`); `scrollWidth` 353
+  untuk viewport 360 → tidak ada scroll horizontal.
+
 ## Yang belum diuji (butuh akun/data/perangkat nyata)
 
 - Isian form login dengan klik manual (kredensial sudah diverifikasi lewat
