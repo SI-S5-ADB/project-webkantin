@@ -1229,6 +1229,29 @@ error · Setujui → peran Operator, tombol berubah ke Simpan/Tolak/Hapus ·
 Hapus → modal berisi catatan Authentication, konfirmasi → dokumen `users`
 hilang (404), toast "dihapus dari daftar pengguna", data lain utuh.
 
+### Ikon tampil/sembunyikan kata sandi (22 Des 2026)
+
+- Komponen baru `src/components/PasswordInput.jsx` — satu sumber untuk semua
+  kolom kata sandi: `type="button"` (tidak men-submit form), `aria-label`
+  "Tampilkan/Sembunyikan kata sandi" + `aria-pressed`, area ketuk **44x44**,
+  input diberi `padding-right: 52px` agar ikon tidak menimpa teks.
+  Bisa terkendali (props `tampil`/`setTampil`) atau mandiri.
+- Halaman masuk/daftar: `components/login/PasswordField.jsx` kini pembungkus
+  tipis `PasswordInput` (gaya input login dipertahankan, padding kanan 52px),
+  jadi ikonnya identik dengan Pengaturan → Akun. Halaman **Lupa sandi** memang
+  hanya punya kolom email (tidak ada kolom sandi), jadi tidak berubah.
+- Pengaturan → Akun: tiga kolom (sandi lama, baru, ulangi) masing-masing punya
+  toggle sendiri; semua kembali tersembunyi setelah perubahan sandi berhasil
+  (`sembunyikanSemua()` di cabang sukses).
+
+Bukti UI (build lokal, 360px dan 1280px): tiap kolom `type=password` +
+`aria-label "Tampilkan kata sandi"`, tombol `type=button`, ukuran 44x44,
+`padding-right 52px`, `overlap: false`, tidak ada scroll horizontal
+(`scrollWidth 360 = vw`). Klik mata kolom 2 hanya mengubah kolom 2
+(`[password, text, password]`), klik kolom 1 → `[text, text, password]`,
+`aria-pressed` ikut berubah. Login: `paddingRight 52px`, tombol 44x44 di dalam
+batas input.
+
 ## Yang belum diuji (butuh akun/data/perangkat nyata)
 
 - Isian form login dengan klik manual (kredensial sudah diverifikasi lewat

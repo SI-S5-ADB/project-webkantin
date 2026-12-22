@@ -5,6 +5,7 @@ import { doc, updateDoc } from 'firebase/firestore'
 import { auth } from '../../firebase'
 import { db } from '../../db'
 import { Volume2, VolumeX } from 'lucide-react'
+import PasswordInput from '../PasswordInput'
 
 export default function AkunTab({ user, namaAwal, onSaved, notify, suara }) {
   const [nama, setNama] = useState(namaAwal)
@@ -13,8 +14,19 @@ export default function AkunTab({ user, namaAwal, onSaved, notify, suara }) {
   const [lama, setLama] = useState('')
   const [baru, setBaru] = useState('')
   const [ulang, setUlang] = useState('')
+  // Tiap kolom punya toggle sendiri; semuanya kembali tersembunyi setelah
+  // simpan berhasil atau form dibersihkan.
+  const [tampilLama, setTampilLama] = useState(false)
+  const [tampilBaru, setTampilBaru] = useState(false)
+  const [tampilUlang, setTampilUlang] = useState(false)
   const [galatSandi, setGalatSandi] = useState('')
   const [savingSandi, setSavingSandi] = useState(false)
+
+  const sembunyikanSemua = () => {
+    setTampilLama(false)
+    setTampilBaru(false)
+    setTampilUlang(false)
+  }
 
   // Akun Google tidak punya kata sandi di aplikasi ini.
   const akunGoogle = (user.providerData || []).some(p => p.providerId === 'google.com')
@@ -71,6 +83,7 @@ export default function AkunTab({ user, namaAwal, onSaved, notify, suara }) {
       setLama('')
       setBaru('')
       setUlang('')
+      sembunyikanSemua()
       notify('Kata sandi berhasil diganti')
     } catch (err) {
       if (err.code === 'auth/wrong-password' || err.code === 'auth/invalid-credential') {
@@ -122,15 +135,38 @@ export default function AkunTab({ user, namaAwal, onSaved, notify, suara }) {
             <form onSubmit={simpanSandi}>
               <label>
                 Kata sandi lama
-                <input type="password" value={lama} onChange={e => setLama(e.target.value)} autoComplete="current-password" />
+                <PasswordInput
+                  value={lama}
+                  onChange={e => setLama(e.target.value)}
+                  tampil={tampilLama}
+                  setTampil={setTampilLama}
+                  placeholder="Kata sandi lama"
+                  autoComplete="current-password"
+                />
               </label>
               <label>
                 Kata sandi baru
-                <input type="password" value={baru} onChange={e => setBaru(e.target.value)} autoComplete="new-password" />
+                <PasswordInput
+                  value={baru}
+                  onChange={e => setBaru(e.target.value)}
+                  tampil={tampilBaru}
+                  setTampil={setTampilBaru}
+                  placeholder="Kata sandi baru"
+                  autoComplete="new-password"
+                  minLength={6}
+                />
               </label>
               <label>
                 Ulangi kata sandi baru
-                <input type="password" value={ulang} onChange={e => setUlang(e.target.value)} autoComplete="new-password" />
+                <PasswordInput
+                  value={ulang}
+                  onChange={e => setUlang(e.target.value)}
+                  tampil={tampilUlang}
+                  setTampil={setTampilUlang}
+                  placeholder="Ulangi kata sandi baru"
+                  autoComplete="new-password"
+                  minLength={6}
+                />
               </label>
               {galatSandi && <p className="pengaturan-galat">{galatSandi}</p>}
               <button className="primary" type="submit" disabled={savingSandi}>
