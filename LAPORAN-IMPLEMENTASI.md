@@ -1317,6 +1317,38 @@ Interaksi: klik menu "Pengaturan" → drawer tertutup, `body overflow` kembali
 `visible`, judul header jadi "Pengaturan"; overlay diketuk → tertutup; 360px
 `scrollWidth 360 = innerWidth`, drawer kanan 300px (tidak ada scroll horizontal).
 
+### Langkah 2 — Header keamanan & CSP (22 Des 2026)
+
+`firebase.json` → satu blok `"source": "**"` berisi:
+
+| header | nilai |
+|---|---|
+| Content-Security-Policy | `default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' https://apis.google.com https://www.gstatic.com https://www.google.com https://www.recaptcha.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://www.gstatic.com https://*.googleusercontent.com https://www.google.com; font-src 'self' data:; media-src 'self' blob:; connect-src 'self' https://*.googleapis.com https://*.gstatic.com https://securetoken.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://www.google.com https://apis.google.com https://*.cloudfunctions.net; frame-src 'self' https://accounts.google.com https://*.google.com https://*.firebaseapp.com; worker-src 'self' blob:; manifest-src 'self'; upgrade-insecure-requests` |
+| Strict-Transport-Security | Firebase Hosting menimpanya sendiri: `max-age=31556926; includeSubDomains; preload` |
+| X-Content-Type-Options | `nosniff` |
+| X-Frame-Options | `DENY` |
+| Referrer-Policy | `strict-origin-when-cross-origin` |
+| Cross-Origin-Opener-Policy | `same-origin-allow-popups` (popup login Google tetap jalan) |
+| Permissions-Policy | `camera=(self), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()` |
+
+`'unsafe-inline'` hanya untuk `style-src` (atribut `style` React); `script-src`
+tanpa `'unsafe-inline'`/`'unsafe-eval'`.
+
+Bukti produksi (bundle `index-BD3vXfZe.js`, CSS `index-BYs8P9D1.css`):
+- header terpasang di `/`, `/assets/*`, `/fonts/*`, `/sound/*`, `/robots.txt`;
+- pemantau `securitypolicyviolation` dipasang sebelum skrip aplikasi, hasil
+  **0 pelanggaran** dan **0 error JS** saat: halaman login, login custom-token,
+  dashboard (data Firestore tampil, "Omzet hari ini Rp 7.500"), seluruh 8 menu
+  (Dashboard, Kasir, Data Barang 24 baris, Barang Masuk 2, Stok Opname 138,
+  Biaya Operasional 2, Laporan 3, Pengguna 5), Pengaturan (Akun & Toko),
+  scan kamera (`video` 1280px jalan), ekspor CSV (`laporan-harian-2026-12-22.csv`
+  terunduh), dan `new Audio('/sound/notif.wav')` termuat (durasi 0.36 s);
+- tombol "Masuk dengan Google" membuka popup `accounts.google.com/v3/signin`
+  (COOP `same-origin-allow-popups` tidak memblokir) — penyelesaian login tetap
+  diuji manual karena butuh kredensial Google.
+- `Cache-Control` tidak berubah: `assets`/`fonts` immutable 1 tahun, `sound`/`robots`
+  3600 s, `index.html` no-cache.
+
 ## Yang belum diuji (butuh akun/data/perangkat nyata)
 
 - Isian form login dengan klik manual (kredensial sudah diverifikasi lewat
