@@ -652,6 +652,47 @@ Bukti pada build produksi sebelum perbaikan (360px, sesi admin):
 `/assets/**` `public, max-age=31536000, immutable` (diverifikasi dengan
 `curl -I` di produksi), jadi HP tidak memakai bundle lama.
 
+## Modal scan kamera di HP 360–412px (22 Des 2026)
+
+- **Lapisan:** `.scan-back` naik dari `z-index:70` → **120**, di atas hamburger
+  (96), header, bilah keranjang (50), dan bottom sheet (60). Di HP modal jadi
+  fullscreen (`width:100%`, `height:100dvh`, `border-radius:0`), jadi judul
+  tidak pernah tertimpa tombol hamburger — dan tombol itu berada di bawah
+  modal (`elementFromPoint` di titik hamburger = modal).
+- **Tinggi & gulir:** `max-height:100dvh` + `.modal` jadi flex column,
+  `.scan-body` → flex, stage video/pesan (`.scan-stage`) `overflow-y:auto`.
+  Senter, Selesai, dan input manual berada di luar stage sehingga **selalu
+  terlihat** walau pesan panjang (uji: stage client 328px vs scroll 403px,
+  digulir 0→75, tombol Selesai tetap di dalam viewport).
+- **Pesan panjang:** helper `pendekKode()` di `src/ui.jsx` memotong kode
+  >24 karakter jadi 24 + `...`; dipakai modal scan ("Barcode … tidak
+  ditemukan", "… masuk keranjang") dan toast Kasir ("… tidak dikenali").
+  `.scan-alert`, `.scan-ok`, dan `.toast` diberi `overflow-wrap:anywhere`;
+  toast juga `max-width:calc(100vw - 32px)` sehingga tidak melebihi layar.
+- **QRIS:** kode yang diawali `000201` tidak pernah dicari di katalog;
+  modal menampilkan "Ini QR pembayaran, bukan kode barang." dan keranjang
+  tidak berubah.
+
+Bukti uji (sesi admin, kamera palsu `canvas.captureStream`) — build produksi
+`index-DgaJXjm6.js`:
+- 360×740: modal 360×740 (100dvh), z 120, radius 0; Senter & Selesai bawah 557,
+  input manual 590–624, Masukkan 670 (semua < 740); tanpa scroll horizontal.
+- 412×915, 412×600, 360×560: modal selebar viewport & setinggi viewport,
+  semua tombol + input di dalam viewport, `scrollWidth` = lebar layar.
+- Barcode EAN-13 `8991234567891` pada barang ASTOR mini (barcode diisi
+  sementara untuk uji) → "8991234567891 masuk keranjang", keranjang +1.
+- Kode 39 karakter tak dikenal → pesan "Barcode ABCDEFGHIJKLMNOPQRSTUVWX...
+  tidak ditemukan…" (24 karakter + `...`) dan toast "Barcode
+  ABCDEFGHIJKLMNOPQRSTUVWX... tidak dikenali"; `overflow-wrap:anywhere`
+  aktif, lebar pesan 332px (modal 360px), toast 328px (layar 360px).
+- QR QRIS (payload `000201…`) → "Ini QR pembayaran, bukan kode barang.",
+  keranjang tetap 0.
+- Desktop 1280px tidak berubah: modal 550×670 di tengah, radius 14px.
+
+Catatan data: untuk uji ini barcode `8991234567891` dan stok 1 dipasang
+sementara pada SKU-001 (ASTOR mini), lalu dikembalikan (barcode dihapus,
+stok 0 sesuai kondisi sebelumnya).
+
 ## Yang belum diuji (butuh akun/data/perangkat nyata)
 
 - Isian form login dengan klik manual (kredensial sudah diverifikasi lewat
