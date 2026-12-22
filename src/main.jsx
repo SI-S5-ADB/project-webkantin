@@ -61,3 +61,12 @@ function Root() {
 }
 
 createRoot(document.getElementById('root')).render(<Root />)
+
+// Service worker (hanya build produksi): aplikasi bisa dibuka ulang tanpa
+// internet. Didaftarkan saat idle supaya tidak menunda render awal.
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  const daftar = () =>
+    navigator.serviceWorker.register('/sw.js').catch(err => console.error('SW gagal didaftarkan:', err))
+  if (window.requestIdleCallback) window.requestIdleCallback(daftar, { timeout: 4000 })
+  else setTimeout(daftar, 2000)
+}
