@@ -1,12 +1,13 @@
 // App shell: sidebar, header, lonceng, dan halaman-halaman (lazy per halaman).
 import { useState, useEffect, useMemo, useRef, Suspense, lazy } from 'react'
-import { collection, getDocs, orderBy, query } from 'firebase/firestore'
+import { collection, onSnapshot, orderBy, query } from 'firebase/firestore'
 import { signOut, updateProfile } from 'firebase/auth'
 import { auth } from './firebase'
 import { db } from './db'
 import { getCategoryMeta } from './kategori'
 import { LABEL_PERAN, MENUNGGU, boleh, usePeran, useDaftarPengguna } from './peran'
-import { ringkasanStok, useBarangMasukMenunggu } from './notifikasi'
+import { ringkasanStok, useBarangMasukMenunggu, usePengawasNotif } from './notifikasi'
+import { useSuara } from './suara'
 import { kunciTanggal } from './laporan'
 import { simpanPenjualan } from './stokService'
 import { Modal } from './ui'
@@ -28,6 +29,8 @@ import {
   Menu,
   X,
   CalendarDays,
+  Volume2,
+  VolumeX,
   UsersRound,
 } from 'lucide-react'
 
@@ -70,7 +73,7 @@ export const inisial = nama =>
 // barang masuk belum diproses (admin/operator). Tidak ada query DI luar data
 // yang sudah dimuat App, kecuali `pergerakanStok` yang dibatasi 50 dokumen.
 // Item diklik = pindah ke halaman terkait; klik di luar / Escape menutup panel.
-function Lonceng({ role, products, pengguna, masuk, setView }) {
+function Lonceng({ role, products, pengguna, masuk, setView, goyang, sorotan, belumDibaca, tandaiDibaca, bersihkan, suara }) {
   const [buka, setBuka] = useState(false)
   const wrap = useRef(null)
   const stok = useMemo(() => ringkasanStok(products), [products])
@@ -103,21 +106,52 @@ function Lonceng({ role, products, pengguna, masuk, setView }) {
     setView(v)
   }
 
+  // Membuka panel mematikan titik merah; daftar baru dibersihkan saat ditutup.
+  const toggle = () => {
+    setBuka(v => {
+      if (v) bersihkan()
+      else tandaiDibaca()
+      return !v
+    })
+  }
+
   return (
     <div className="bell-wrap" ref={wrap}>
       <button
-        className="bell"
+        className={'bell' + (goyang ? ' goyang' : '')}
         aria-label="Notifikasi"
         aria-expanded={buka}
-        onClick={() => setBuka(v => !v)}
+        onClick={toggle}
       >
         <Bell size={20} />
-        {total > 0 && <i />}
+        {(total > 0 || belumDibaca) && <i />}
       </button>
       {buka && (
         <div className="notif-panel" role="dialog" aria-label="Notifikasi">
-          <div className="notif-head">Notifikasi</div>
-          {total === 0 && <p className="notif-empty">Tidak ada peringatan.</p>}
+          <div className="notif-head">
+            <span>Notifikasi</span>
+            {role === 'admin' &&
+              (suara.aktif ? (
+                <button type="button" className="notif-sound" onClick={suara.ubahBisu}>
+                  <Volume2 size={14} /> {suara.bisu ? 'Aktifkan suara' : 'Bisukan suara'}
+                </button>
+              ) : (
+                <button type="button" className="notif-sound nyala" onClick={suara.aktifkan}>
+                  <VolumeX size={14} /> Ketuk untuk mengaktifkan suara
+                </button>
+              ))}
+          </div>
+          {sorotan.length > 0 && (
+            <div className="notif-baru">
+              {sorotan.map(s => (
+                <div className="notif-baru-item" key={s.id}>
+                  <AlertTriangle size={14} />
+                  <span>{s.teks}</span>
+                </div>
+              ))}
+            </div>
+          )}
+          {total === 0 && sorotan.length === 0 && <p className="notif-empty">Tidak ada peringatan.</p>}
           {stok.ada && (
             <button className="notif-item" onClick={() => bukaHalaman(halamanStok)}>
               <AlertTriangle size={16} />
@@ -255,7 +289,8 @@ export default function App({ user }) {
     [drawer, setDrawer] = useState(false),
     [tanggal, setTanggal] = useState(() => new Date()),
     [pilihTanggal, setPilihTanggal] = useState(false),
-    [menuProfil, setMenuProfil] = useState(false)
+    [menuProfil, setMenuProfil] = useState(false),
+    [goyang, setGoyang] = useState(false)
 
   // Peran dari akun login (users/{uid}), bukan dropdown manual
   const peran = usePeran(user)
@@ -264,6 +299,18 @@ export default function App({ user }) {
   // Lonceng notifikasi: daftar akun hanya dimuat untuk admin, barang masuk hanya
   // untuk admin/operator — keduanya mengikuti izin Firestore Rules per peran.
   const daftarPengguna = useDaftarPengguna(role === 'admin')
+  const suara = useSuara()
+  // Suara + getar lonceng hanya untuk admin; operator/kasir tidak.
+  const pengawas = usePengawasNotif({ aktif: role === 'admin', products, pengguna: daftarPengguna })
+
+  useEffect(() => {
+    if (!pengawas.sinyal) return
+    setGoyang(true)
+    suara.bunyi()
+    const t = setTimeout(() => setGoyang(false), 800)
+    return () => clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pengawas.sinyal])
   const masuk = useBarangMasukMenunggu(role === 'admin' || role === 'operator')
 
   // Drawer sidebar di HP: body tidak boleh ikut ter-scroll saat drawer terbuka,
@@ -319,13 +366,13 @@ export default function App({ user }) {
       setProducts([])
       return
     }
-    async function fetchBarang() {
-      if (!db) {
-        setLoading(false)
-        return
-      }
-      try {
-        const snap = await getDocs(query(collection(db, 'barang'), orderBy('nama')))
+    if (!db) {
+      setLoading(false)
+      return
+    }
+    const henti = onSnapshot(
+      query(collection(db, 'barang'), orderBy('nama')),
+      snap => {
         const data = snap.docs.map(d => ({ id: d.id, ...d.data() }))
         const formatted = data.map(item => {
           const meta = getCategoryMeta(item.kategori || item.category)
@@ -344,13 +391,14 @@ export default function App({ user }) {
           }
         })
         setProducts(formatted)
-      } catch (err) {
+        setLoading(false)
+      },
+      err => {
         console.error('Error fetching barang from Firestore:', err)
-      } finally {
         setLoading(false)
       }
-    }
-    fetchBarang()
+    )
+    return () => henti()
   }, [user])
 
   const notify = t => {
@@ -572,6 +620,12 @@ export default function App({ user }) {
               pengguna={daftarPengguna}
               masuk={masuk}
               setView={setView}
+              goyang={goyang}
+              sorotan={pengawas.sorotan}
+              belumDibaca={pengawas.belumDibaca}
+              tandaiDibaca={pengawas.tandaiDibaca}
+              bersihkan={pengawas.bersihkan}
+              suara={suara}
             />
             <div className="profil-wrap">
               <button

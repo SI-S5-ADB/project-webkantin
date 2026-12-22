@@ -4,7 +4,7 @@
 // Hanya barang masuk yang belum diproses perlu query sendiri, dibatasi 50
 // dokumen dan tanpa index tambahan (filter `diproses == false`).
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { collection, getDocs, limit, query, where } from 'firebase/firestore'
 import { db } from './db'
 
@@ -59,4 +59,82 @@ export function useBarangMasukMenunggu(aktif) {
   }, [aktif, versi])
 
   return { ...state, muatUlang: useCallback(() => setVersi(v => v + 1), []) }
+}
+
+// Pengawas perubahan untuk suara notifikasi (khusus admin).
+// Snapshot pertama hanya jadi acuan; bunyi hanya saat barang MELINTASI batas
+// menipis (stok di atas minimum → di bawah/sama dengan minimum) atau saat ada
+// akun baru berstatus "menunggu". Tidak ada query baru: memakai data yang sudah
+// dimuat App (produk + daftar pengguna).
+const MENUNGGU_ROLE = 'menunggu'
+
+export function usePengawasNotif({ aktif, products, pengguna }) {
+  const acuanStok = useRef(null)
+  const acuanAkun = useRef(null)
+  const [sorotan, setSorotan] = useState([]) // daftar teks peringatan baru
+  const [dibaca, setDibaca] = useState(true)
+  const [sinyal, setSinyal] = useState(0) // bertambah tiap ada pemicu
+
+  const tambah = (teks, jenis) => {
+    setSorotan(s => [{ id: jenis + '-' + Date.now() + '-' + s.length, teks, jenis, waktu: new Date() }, ...s].slice(0, 5))
+    setDibaca(false)
+    setSinyal(v => v + 1)
+  }
+
+  // Pemicu 1: barang melintasi batas minimum (menipis/habis).
+  useEffect(() => {
+    if (!aktif || products.length === 0) return
+    const peta = new Map()
+    products.forEach(p => peta.set(p.id, { nama: p.name || p.nama || p.id, stok: stokDari(p), min: minDari(p) }))
+
+    if (!acuanStok.current) {
+      acuanStok.current = peta // snapshot pertama = acuan, tidak berbunyi
+      return
+    }
+
+    const habis = []
+    const menipis = []
+    peta.forEach((baru, id) => {
+      const lama = acuanStok.current.get(id)
+      if (!lama) return // barang baru tidak dianggap melintasi batas
+      if (lama.stok > lama.min && baru.stok <= lama.min) {
+        if (baru.stok <= 0) habis.push(baru.nama)
+        else menipis.push(baru.nama)
+      }
+    })
+    acuanStok.current = peta
+
+    if (habis.length) tambah(`${habis.length} barang baru habis`, 'habis')
+    if (menipis.length) tambah(`${menipis.length} barang baru menipis`, 'menipis')
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [products, aktif])
+
+  // Pemicu 2: akun baru dengan peran "menunggu".
+  useEffect(() => {
+    if (!aktif) return
+    const sekarang = new Set(
+      (pengguna?.data || []).filter(u => (u.role || MENUNGGU_ROLE) === MENUNGGU_ROLE).map(u => u.id)
+    )
+    if (!acuanAkun.current) {
+      acuanAkun.current = sekarang
+      return
+    }
+    const baru = [...sekarang].filter(id => !acuanAkun.current.has(id))
+    acuanAkun.current = sekarang
+    if (baru.length) tambah(`${baru.length} akun baru menunggu persetujuan`, 'akun')
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pengguna?.data, aktif])
+
+  // Panel tetap menampilkan daftar selama dibuka; daftar dibersihkan saat panel
+  // ditutup supaya titik merah tidak menyala terus.
+  return {
+    sorotan,
+    belumDibaca: sorotan.length > 0 && !dibaca,
+    sinyal,
+    tandaiDibaca: () => setDibaca(true),
+    bersihkan: () => {
+      setSorotan([])
+      setDibaca(true)
+    },
+  }
 }

@@ -180,3 +180,23 @@ header h1{font-size:18px;font-weight:600;letter-spacing:-.3px;white-space:nowrap
   .dp-pop{position:fixed;left:auto;right:12px;top:72px;width:min(300px,calc(100vw - 24px));max-height:calc(100dvh - 88px);overflow-y:auto}
   .profil-pop{position:fixed;left:auto;right:12px;top:70px;width:min(260px,calc(100vw - 24px))}
 }
+
+/* Suara notifikasi: lonceng bergetar singkat + kontrol di panel */
+@keyframes goyang-lonceng{
+  0%,100%{transform:rotate(0)}
+  15%{transform:rotate(-14deg)} 30%{transform:rotate(12deg)}
+  45%{transform:rotate(-9deg)} 60%{transform:rotate(7deg)}
+  75%{transform:rotate(-4deg)}
+}
+.bell.goyang svg{animation:goyang-lonceng .7s ease-in-out;transform-origin:50% 12%}
+.notif-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.notif-sound{display:flex;align-items:center;gap:5px;font-size:11px;font-weight:600;color:var(--muted);
+  padding:5px 7px;border-radius:7px;border:1px solid var(--line);max-width:62%;text-align:left;line-height:1.25}
+.notif-sound.nyala{color:var(--merah-tua);border-color:var(--merah-garis);background:var(--merah-lembut)}
+.notif-baru{border-bottom:1px solid var(--line);background:#fffaf3}
+.notif-baru-item{display:flex;gap:8px;align-items:flex-start;padding:9px 14px;font-size:12px;font-weight:600;color:var(--peringatan)}
+.notif-baru-item svg{flex:none;margin-top:1px}
+.notif-baru-item span{overflow-wrap:anywhere}
+@media(max-width:639.98px){
+  .notif-sound{max-width:62%;font-size:10px}
+}

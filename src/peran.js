@@ -5,7 +5,7 @@
 // menyetujui dan memilih perannya lewat menu Pengguna.
 
 import { useCallback, useEffect, useState } from 'react'
-import { collection, doc, getDoc, getDocs } from 'firebase/firestore'
+import { collection, doc, getDoc, onSnapshot } from 'firebase/firestore'
 import { db } from './db'
 import { daftarkanPengguna } from './stokService'
 
@@ -83,17 +83,20 @@ export function useDaftarPengguna(aktif) {
     if (!aktif || !db) return
     let batal = false
     setState(s => ({ ...s, loading: true, error: '' }))
-    ;(async () => {
-      try {
-        const snap = await getDocs(collection(db, 'users'))
-        if (!batal) setState({ data: snap.docs.map(d => ({ id: d.id, ...d.data() })), loading: false, error: '' })
-      } catch (err) {
+    const henti = onSnapshot(
+      collection(db, 'users'),
+      snap => {
+        if (batal) return
+        setState({ data: snap.docs.map(d => ({ id: d.id, ...d.data() })), loading: false, error: '' })
+      },
+      err => {
         console.error('Gagal memuat daftar pengguna:', err)
         if (!batal) setState({ data: [], loading: false, error: err.message })
       }
-    })()
+    )
     return () => {
       batal = true
+      henti()
     }
   }, [aktif, versi])
 
