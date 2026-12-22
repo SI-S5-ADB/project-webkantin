@@ -346,6 +346,67 @@ Bukti uji (build lokal + produksi `https://biber-food.web.app`):
 - Ketiga file gambar di produksi dijawab HTTP 200 dengan ukuran 7.080,
   5.759, dan 1.499 byte.
 
+## Warna merek merah + logo sidebar (22 Des 2026)
+
+- Warna merek kini satu set token di `:root` `src/style.css`:
+  `--merah:#c62828` (diambil dari keluarga merah `logobiber2.jpg`),
+  `--merah-tua:#8e1b1b`, `--merah-lembut:#fdecec`, `--merah-garis:#f3c9c9`.
+  Tidak ada lagi hex merek yang ditulis langsung di komponen; `Login.jsx` dan
+  `main.jsx` memakai `var(--merah)` / `var(--merah-tua)` / `var(--merah-lembut)`.
+- Diterapkan ke: tombol utama (`--primary`, `.pay`, tombol Masuk/Daftar/Kirim
+  tautan), menu sidebar aktif (latar `--merah-lembut` + teks `--merah-tua`),
+  badge peran, link (`.link`, `.edit-btn:hover`, tautan login), fokus input
+  (`outline-color: var(--merah)`, plus `:focus` di form masuk), chip terpilih,
+  periode laporan terpilih, avatar, bar "omzet" di grafik, panel kanan login.
+- Semantik **tidak** berubah: hijau tetap `--green` untuk Tersedia,
+  kembalian, untung, laba bersih, dan teks positif; peringatan memakai
+  `--peringatan:#a63c22` + `--peringatan-bg`, nuansa lebih kecokelatan
+  daripada merah merek, dipakai untuk error, stok habis, tombol hapus, dan
+  semua tempat itu sudah punya ikon (AlertTriangle/Trash2).
+- Warna hangat lama dibuang: `#ec704b` (oranye), `#d68c55` (tombol login),
+  `#b06b38` (link), `#214e3b` (toast), `#95bca5` (fokus input), `#f2f7f2`,
+  `#edf5ef`, `#fff7ee`, `#e5d5c5`, `#d32f2f`. Toast jadi netral `#202723`
+  karena isinya campuran sukses dan gagal.
+- Teks abu `--muted` digelapkan ke `#6d6d6d`, `#999` di komponen diganti
+  `var(--muted)`, dan hijau status `#367d59` → `#2f6f4e` supaya lolos AA.
+
+Logo sidebar:
+- Sidebar penuh (>1000px): `public/img/logo-biber-wide.jpg` 150×76 (ukuran
+  asli, `max-width:180px`, `border-radius:12px`). Teks lama "Biber FOOD /
+  POINT OF SALE" dihapus dari markup.
+- Sidebar lipat (≤1000px), header HP (≤700px): `public/img/logo-biber.jpg`
+  40×40 `border-radius:12px`.
+- Header HP: logo ditaruh di samping tombol menu. Agar tidak merusak layout
+  360px: crumb disembunyikan, `h1` 15px, emoji sapaan `.wave` disembunyikan,
+  badge peran dikecilkan (10px), `header-title` `flex:1; min-width:0`.
+- Favicon dari `logo-biber.jpg`: `favicon-32.png`, `favicon-16.png`,
+  `apple-touch-icon.png` (150×150); `public/favicon.svg` (lama, hijau)
+  dihapus dan `index.html` menunjuk PNG. `public/img/logo-b.jpg` dihapus
+  karena sudah tidak dipakai.
+
+Bukti uji (produksi `https://biber-food.web.app`, sesi admin, lebar 1440px):
+- Kontras otomatis (WCAG AA, ambang 4,5:1 teks normal / 3:1 teks besar) pada
+  Dashboard, Kasir, Data Barang, Barang Masuk, Stok Opname, Biaya Operasional,
+  Laporan Keuangan, Pengguna, Login, Daftar, Lupa sandi: **0 pelanggaran**.
+- Pasangan kunci: putih di `#c62828` 5,62:1; `#8e1b1b` di `#fdecec` 7,92:1;
+  `#8e1b1b` di putih 9,04:1; `#a63c22` di putih 6,38:1 dan di `#fcede7`
+  5,59:1; hijau `#2f6f4e` di `#e9f5ed` 5,35:1; hijau `#1f6549` di `#eff7f1`
+  6,38:1.
+- Pemindaian warna lama (`#ec704b`, `#d68c55`, `#b06b38`, `#214e3b`,
+  `#95bca5`, `#f2f7f2`, `#edf5ef`, `#d32f2f`) di seluruh halaman:
+  **0 elemen** memakai warna itu (diperiksa dari computed style).
+- Nilai terukur: menu aktif `rgb(253,236,236)` / `rgb(142,27,27)`; badge peran
+  sama; `.primary` dan `.pay` `rgb(198,40,40)` dengan teks putih; harga
+  `rgb(142,27,27)`; kembalian `rgb(31,101,73)`; status Tersedia
+  `rgb(47,111,78)` di `rgb(233,245,237)`; status menipis `rgb(166,60,34)` di
+  `rgb(252,237,231)`; legend omzet merah, laba hijau; fokus input modal merah.
+- Sidebar 1440px: logo lebar 150×76 (natural 150×76), di dalam sidebar 258px,
+  teks brand kosong. Sidebar 900px: logo lebar `display:none`, logo persegi
+  40×40 tampil (natural 150). Header 360px: tinggi 76px, logo 40×40, judul
+  dua baris 39px, tidak menumpuk aksi, `scrollWidth` 360 = viewport.
+- Favicon produksi: `favicon-32.png` 2.525 B, `favicon-16.png` 686 B,
+  `apple-touch-icon.png` 42.683 B, semuanya HTTP 200 `image/png`.
+
 ## Yang belum diuji (butuh akun/data/perangkat nyata)
 
 - Isian form login dengan klik manual (kredensial sudah diverifikasi lewat

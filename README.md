@@ -70,10 +70,30 @@ src/
   notifikasi.js   isi lonceng: ringkasan stok + barang masuk belum diproses
   firebase.js     inisialisasi Firebase dari env
 public/img/
-  logo-biber.jpg       logo persegi (JPG berlatar merah, 150×150) untuk layar masuk
-  logo-biber-wide.jpg  logo lebar (150×76) untuk panel merah di desktop
-  logo-b.jpg           potongan huruf "B" 40×40 untuk ikon sidebar
+  logo-biber.jpg       logo persegi (JPG berlatar merah, 150×150): layar masuk,
+                       header HP, sidebar lipat
+  logo-biber-wide.jpg  logo lebar (150×76): sidebar penuh, panel merah login
 ```
+
+Logo aplikasi: `public/favicon-32.png`, `favicon-16.png`, `apple-touch-icon.png`
+(dibuat dari `logo-biber.jpg`).
+
+### Warna merek
+
+Satu-satunya sumber warna merek ada di `:root` `src/style.css` — jangan
+menulis nilai hex merek langsung di komponen:
+
+| Token | Nilai | Dipakai untuk |
+|---|---|---|
+| `--merah` | `#c62828` | tombol utama (Masuk, Bayar, Simpan, Tambah), chip terpilih, garis omzet, panel login |
+| `--merah-tua` | `#8e1b1b` | teks menu aktif, link, badge peran, harga |
+| `--merah-lembut` | `#fdecec` | latar menu aktif, badge peran, avatar, latar halaman masuk |
+| `--merah-garis` | `#f3c9c9` | garis/tepi aksen merah |
+| `--peringatan` | `#a63c22` | error, stok habis, hapus (nuansa beda dari merah merek, selalu dengan ikon) |
+| `--peringatan-bg` | `#fcede7` | latar pesan/kotak peringatan |
+| `--green` | `#1f6549` | **semantik**: Tersedia, kembalian, untung, status positif |
+
+Semua pasangan teks/latar lolos WCAG AA (lihat `LAPORAN-IMPLEMENTASI.md`).
 
 Collection Firestore: `barang`, `transaksi`, `pergerakanStok`,
 `ringkasanHarian`, `pengeluaran`, `pengaturan`, `users`.
