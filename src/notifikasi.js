@@ -106,7 +106,6 @@ export function usePengawasNotif({ aktif, products, pengguna }) {
 
     if (habis.length) tambah(`${habis.length} barang baru habis`, 'habis')
     if (menipis.length) tambah(`${menipis.length} barang baru menipis`, 'menipis')
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [products, aktif])
 
   // Pemicu 2: akun baru dengan peran "menunggu".
@@ -122,7 +121,6 @@ export function usePengawasNotif({ aktif, products, pengguna }) {
     const baru = [...sekarang].filter(id => !acuanAkun.current.has(id))
     acuanAkun.current = sekarang
     if (baru.length) tambah(`${baru.length} akun baru menunggu persetujuan`, 'akun')
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pengguna?.data, aktif])
 
   // Panel tetap menampilkan daftar selama dibuka; daftar dibersihkan saat panel
