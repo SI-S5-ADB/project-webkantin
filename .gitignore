@@ -5,10 +5,15 @@ node_modules
 dist
 seed
 
-*.json
-!package.json
-!package-lock.json
-!firebase.json
-!firestore.indexes.json
+# Berkas data milik outlet, bukan bagian aplikasi
+barang.json
+olahan.json
+masdat33.xlsx
+
+# Firestore CLI menyimpan cache deploy di sini (dibuat ulang tiap deploy)
+.firebase/
+
+# Kunci service account
 serviceAccountKey.js
+serviceAccountKey.json
 hapus.mjs
