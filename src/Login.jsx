@@ -70,25 +70,25 @@ export async function catatPenggunaGoogle(u) {
 }
 
 const s = {
-  input: { width: '100%', padding: '11px 12px', border: '1px solid #e5d5c5', borderRadius: 10, fontSize: 15, boxSizing: 'border-box' },
+  input: { width: '100%', padding: '11px 12px', border: '1px solid var(--line)', borderRadius: 10, fontSize: 15, boxSizing: 'border-box' },
   passwordWrapper: { position: 'relative', display: 'flex', alignItems: 'center', width: '100%' },
-  passwordInput: { width: '100%', padding: '11px 40px 11px 12px', border: '1px solid #e5d5c5', borderRadius: 10, fontSize: 15, boxSizing: 'border-box' },
+  passwordInput: { width: '100%', padding: '11px 40px 11px 12px', border: '1px solid var(--line)', borderRadius: 10, fontSize: 15, boxSizing: 'border-box' },
   eyeButton: {
     position: 'absolute', right: 10, background: 'none', border: 'none', cursor: 'pointer',
-    padding: 4, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#888',
+    padding: 4, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--muted)',
   },
-  button: { padding: 12, border: 0, borderRadius: 10, background: '#d68c55', color: '#fff', fontSize: 16, fontWeight: 700, cursor: 'pointer' },
-  error: { color: '#c0392b', fontSize: 14, margin: 0 },
-  info: { color: '#2f6b4f', fontSize: 14, margin: 0 },
-  pemisah: { display: 'flex', alignItems: 'center', gap: 10, color: '#a89c90', fontSize: 12 },
-  garis: { flex: 1, height: 1, background: '#ecdfd1' },
+  button: { padding: 12, border: 0, borderRadius: 10, background: 'var(--merah)', color: '#fff', fontSize: 16, fontWeight: 700, cursor: 'pointer' },
+  error: { color: 'var(--peringatan)', fontSize: 14, margin: 0 },
+  info: { color: 'var(--green)', fontSize: 14, margin: 0 },
+  pemisah: { display: 'flex', alignItems: 'center', gap: 10, color: 'var(--muted)', fontSize: 12 },
+  garis: { flex: 1, height: 1, background: 'var(--line)' },
   google: {
     display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, padding: 11,
-    border: '1px solid #e0d3c4', borderRadius: 10, background: '#fff', color: '#3c332c',
+    border: '1px solid var(--line)', borderRadius: 10, background: '#fff', color: 'var(--ink)',
     fontSize: 15, fontWeight: 600, cursor: 'pointer',
   },
   linkRow: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, fontSize: 13 },
-  link: { background: 'none', border: 0, padding: 0, color: '#b06b38', fontSize: 13, fontWeight: 600, cursor: 'pointer', textAlign: 'left' },
+  link: { background: 'none', border: 0, padding: 0, color: 'var(--merah-tua)', fontSize: 13, fontWeight: 600, cursor: 'pointer', textAlign: 'left' },
 }
 
 const GoogleMark = () => (
@@ -232,8 +232,8 @@ export default function Login({ galatAwal = '' }) {
               alt="Logo Biber Food & Drink"
             />
             <h2 style={{ margin: '6px 0 0' }}>Biber Food & Drink</h2>
-            <p style={{ margin: '4px 0 0', color: '#777' }}>{judul}</p>
-            {subjudul && <p style={{ margin: '6px 0 0', color: '#999', fontSize: 13 }}>{subjudul}</p>}
+            <p style={{ margin: '4px 0 0', color: 'var(--muted)' }}>{judul}</p>
+            {subjudul && <p style={{ margin: '6px 0 0', color: 'var(--muted)', fontSize: 13 }}>{subjudul}</p>}
           </div>
 
           {mode === 'daftar' && (
