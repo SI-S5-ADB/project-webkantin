@@ -286,11 +286,9 @@ function App() {
     <div className="shell">
       <aside className="sidebar">
         <div className="brand">
-          <img className="brandmark" src="/img/logo-b.jpg" width="40" height="40" alt="Biber Food" />
-          <div>
-            <b>Biber FOOD</b>
-            <span>POINT OF SALE</span>
-          </div>
+          {/* Sidebar penuh memakai logo lebar; sidebar lipat/HP memakai logo persegi 40px */}
+          <img className="brand-wide" src="/img/logo-biber-wide.jpg" width="150" height="76" alt="Biber Food & Drink" />
+          <img className="brand-mark" src="/img/logo-biber.jpg" width="40" height="40" alt="Biber Food & Drink" />
         </div>
         <div className="store">
           <div className="store-icon">🏪</div>
@@ -334,16 +332,19 @@ function App() {
       </aside>
       <main>
         <header>
-          <div className="mobile-menu">
-            <Menu />
+          <div className="header-leading">
+            <div className="mobile-menu">
+              <Menu />
+            </div>
+            <img className="header-mark" src="/img/logo-biber.jpg" width="40" height="40" alt="Biber Food & Drink" />
           </div>
-          <div>
+          <div className="header-title">
             <p className="crumb">
               Biber Food & Drink <ChevronRight size={14} /> {nav.find(x => x.id === view)?.text}
             </p>
             <h1>
               {view === 'dashboard'
-                ? `${sapaan(now)}, ${namaTampil.split(' ')[0]}! 👋`
+                ? <>{`${sapaan(now)}, ${namaTampil.split(' ')[0]}!`} <span className="wave">👋</span></>
                 : nav.find(x => x.id === view)?.text}
             </h1>
           </div>
@@ -548,7 +549,7 @@ function Dashboard({ products, setView }) {
 
   return (
     <section className="content">
-      {ring.error && <p style={{ color: '#c0392b' }}>Gagal memuat data laporan: {ring.error}</p>}
+      {ring.error && <p style={{ color: 'var(--peringatan)' }}>Gagal memuat data laporan: {ring.error}</p>}
       <div className="stat-grid">
         <Stat icon={<WalletCards />} label="Omzet hari ini" value={format(hariIni.omzet)} delta={dibanding(hariIni.omzet, kemarin.omzet)} />
         <Stat
@@ -614,13 +615,13 @@ function Dashboard({ products, setView }) {
               <p>Berdasarkan jumlah terjual (7 hari)</p>
             </div>
           </div>
-          {terlaris.length === 0 && <p style={{ color: '#999', padding: 12 }}>Belum ada penjualan</p>}
+          {terlaris.length === 0 && <p style={{ color: 'var(--muted)', padding: 12 }}>Belum ada penjualan</p>}
           {terlaris.map((x, i) => {
             const p = products.find(q => q.id === x.kode)
             return (
               <div className="rank" key={x.kode}>
                 <strong>{i + 1}</strong>
-                <div className="prod-icon" style={{ position: 'relative', overflow: 'hidden', background: p?.color || '#d68c55' }}>
+                <div className="prod-icon" style={{ position: 'relative', overflow: 'hidden', background: p?.color || 'var(--merah-lembut)' }}>
                   <Foto id={x.kode} icon={p?.icon || '🍱'} nama={x.nama} />
                 </div>
                 <div>
@@ -662,7 +663,7 @@ function Dashboard({ products, setView }) {
         </div>
         <div className="card activity">
           <h3>Aktivitas terbaru</h3>
-          {terbaru.data.length === 0 && <p style={{ color: '#999' }}>Belum ada aktivitas</p>}
+          {terbaru.data.length === 0 && <p style={{ color: 'var(--muted)' }}>Belum ada aktivitas</p>}
           {terbaru.data.slice(0, 3).map(t => (
             <div className="activity-row" key={t.id}>
               <div className="activity-icon i0">✓</div>
@@ -1370,7 +1371,7 @@ function Incoming({ products, setProducts, notify, masuk }) {
             </button>
           )}
         </div>
-        {masuk.error && <p style={{ color: '#c0392b', padding: '0 14px' }}>Gagal memuat: {masuk.error}</p>}
+        {masuk.error && <p style={{ color: 'var(--peringatan)', padding: '0 14px' }}>Gagal memuat: {masuk.error}</p>}
         <table>
           <thead>
             <tr>
@@ -1384,7 +1385,7 @@ function Incoming({ products, setProducts, notify, masuk }) {
           <tbody>
             {masuk.data.length === 0 && (
               <tr>
-                <td colSpan={5} style={{ textAlign: 'center', padding: 20, color: '#999' }}>
+                <td colSpan={5} style={{ textAlign: 'center', padding: 20, color: 'var(--muted)' }}>
                   Belum ada barang masuk yang menunggu diproses
                 </td>
               </tr>
@@ -1621,7 +1622,7 @@ function Expenses({ notify }) {
           )}
         </div>
       </div>
-      {list.error && <p style={{ color: '#c0392b' }}>Gagal memuat pengeluaran: {list.error}</p>}
+      {list.error && <p style={{ color: 'var(--peringatan)' }}>Gagal memuat pengeluaran: {list.error}</p>}
       <div className="card table-card">
         <div className="card-head">
           <div>
@@ -1645,7 +1646,7 @@ function Expenses({ notify }) {
           <tbody>
             {list.data.length === 0 && (
               <tr>
-                <td colSpan={5} style={{ textAlign: 'center', padding: 24, color: '#999' }}>
+                <td colSpan={5} style={{ textAlign: 'center', padding: 24, color: 'var(--muted)' }}>
                   {list.loading ? 'Memuat data...' : 'Belum ada pengeluaran pada periode ini'}
                 </td>
               </tr>
@@ -1729,7 +1730,7 @@ function Reports() {
           ))}
         </div>
       </div>
-      {ring.error && <p style={{ color: '#c0392b' }}>Gagal memuat data laporan: {ring.error}</p>}
+      {ring.error && <p style={{ color: 'var(--peringatan)' }}>Gagal memuat data laporan: {ring.error}</p>}
       <div className="stat-grid">
         <Stat
           icon={<WalletCards />}
@@ -1775,18 +1776,18 @@ function Reports() {
           </div>
           <div className="line-chart">
             {maks === 0 ? (
-              <p style={{ color: '#999', textAlign: 'center', paddingTop: 80 }}>
+              <p style={{ color: 'var(--muted)', textAlign: 'center', paddingTop: 80 }}>
                 {ring.loading ? 'Memuat data...' : 'Belum ada penjualan pada periode ini'}
               </p>
             ) : (
               <svg viewBox="0 0 600 220" preserveAspectRatio="none">
-                <path d={titik('omzet')} fill="none" stroke="#ed6b45" strokeWidth="4" vectorEffect="non-scaling-stroke" />
+                <path d={titik('omzet')} fill="none" stroke="var(--merah)" strokeWidth="4" vectorEffect="non-scaling-stroke" />
                 <path d={titik('laba')} fill="none" stroke="#5f9c78" strokeWidth="4" vectorEffect="non-scaling-stroke" />
               </svg>
             )}
           </div>
           {grafik.length > 0 && (
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: '#999', padding: '6px 4px 0' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: 'var(--muted)', padding: '6px 4px 0' }}>
               <span>{grafik[0].label}</span>
               <span>{grafik[Math.floor((grafik.length - 1) / 2)].label}</span>
               <span>{grafik[grafik.length - 1].label}</span>
@@ -1837,7 +1838,7 @@ function Reports() {
           <tbody>
             {terbaru.data.length === 0 && (
               <tr>
-                <td colSpan={6} style={{ textAlign: 'center', padding: 24, color: '#999' }}>
+                <td colSpan={6} style={{ textAlign: 'center', padding: 24, color: 'var(--muted)' }}>
                   {terbaru.loading ? 'Memuat data...' : 'Belum ada transaksi'}
                 </td>
               </tr>
@@ -1902,7 +1903,7 @@ function Pengguna({ notify, saya, daftar }) {
           </p>
         </div>
       </div>
-      {daftar.error && <p style={{ color: '#c0392b' }}>Gagal memuat pengguna: {daftar.error}</p>}
+      {daftar.error && <p style={{ color: 'var(--peringatan)' }}>Gagal memuat pengguna: {daftar.error}</p>}
       <div className="card table-card">
         <table>
           <thead>
@@ -1916,7 +1917,7 @@ function Pengguna({ notify, saya, daftar }) {
           <tbody>
             {daftar.data.length === 0 && (
               <tr>
-                <td colSpan={4} style={{ textAlign: 'center', padding: 24, color: '#999' }}>
+                <td colSpan={4} style={{ textAlign: 'center', padding: 24, color: 'var(--muted)' }}>
                   {daftar.loading ? 'Memuat data...' : 'Belum ada akun yang tercatat. Akun akan tercatat setelah mendaftar.'}
                 </td>
               </tr>
@@ -1958,7 +1959,7 @@ function Pengguna({ notify, saya, daftar }) {
           </tbody>
         </table>
       </div>
-      <p style={{ fontSize: 12, color: '#7e8882', marginTop: 12 }}>
+      <p style={{ fontSize: 12, color: 'var(--muted)', marginTop: 12 }}>
         Akun baru mendaftar lewat halaman Daftar dan berstatus Menunggu: belum bisa membuka menu apa pun.
         Pilih peran lalu tekan Setujui untuk mengaktifkannya.
       </p>
@@ -1975,7 +1976,7 @@ function MenungguPersetujuan({ nama, email, error, periksa }) {
   }, [periksa])
 
   return (
-    <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', background: '#fff7ee', padding: 16 }}>
+    <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', background: 'var(--merah-lembut)', padding: 16 }}>
       <div
         style={{
           width: '100%', maxWidth: 380, background: '#fff', borderRadius: 16, padding: 28,
@@ -1988,19 +1989,19 @@ function MenungguPersetujuan({ nama, email, error, periksa }) {
           Akun <b>{nama}</b> ({email}) sudah terdaftar, tetapi belum punya akses. Admin akan memilih
           peran untuk akun ini. Halaman ini otomatis terbuka setelah disetujui.
         </p>
-        {error && <p style={{ margin: 0, color: '#c0392b', fontSize: 13 }}>Gagal memeriksa status: {error}</p>}
+        {error && <p style={{ margin: 0, color: 'var(--peringatan)', fontSize: 13 }}>Gagal memeriksa status: {error}</p>}
         <button
           type="button"
           onClick={() => signOut(getAuth())}
           style={{
-            padding: 12, border: 0, borderRadius: 10, background: '#214e3b', color: '#fff',
+            padding: 12, border: 0, borderRadius: 10, background: 'var(--merah)', color: '#fff',
             fontSize: 15, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center',
             justifyContent: 'center', gap: 8,
           }}
         >
           <LogOut size={18} /> Keluar
         </button>
-        <button type="button" onClick={periksa} style={{ background: 'none', border: 0, color: '#b06b38', fontSize: 13, cursor: 'pointer' }}>
+        <button type="button" onClick={periksa} style={{ background: 'none', border: 0, color: 'var(--merah-tua)', fontSize: 13, cursor: 'pointer' }}>
           Periksa status sekarang
         </button>
       </div>
