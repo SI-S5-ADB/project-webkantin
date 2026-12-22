@@ -212,7 +212,7 @@ service cloud.firestore {
       // Akun), hanya field `nama`, dan tidak bisa menyentuh peran atau akun lain.
       allow update: if (admin()
           && kunciBaru().hasOnly(['role'])
-          && request.resource.data.role in ['admin', 'operator', 'kasir', 'menunggu']
+          && request.resource.data.role in ['admin', 'operator', 'kasir', 'menunggu', 'ditolak']
           && (request.auth.uid != uid || request.resource.data.role == 'admin'))
         || (staf()
           && request.auth.uid == uid

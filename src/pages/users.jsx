@@ -1,23 +1,24 @@
+// Kelola akun (khusus admin): setujui, ubah peran, tolak/nonaktifkan, pulihkan,
+// dan hapus dari daftar pengguna. Semua tombol baris akun sendiri dinonaktifkan
+// supaya admin tidak mengunci dirinya sendiri.
 import { useState } from 'react'
-import { LABEL_PERAN, MENUNGGU, PERAN } from '../peran'
-import { simpanPeranPengguna } from '../stokService'
-import {
-  UsersRound,
-} from 'lucide-react'
+import { UsersRound } from 'lucide-react'
+import { DITOLAK, LABEL_PERAN, MENUNGGU, PERAN } from '../peran'
+import { hapusPengguna, simpanPeranPengguna } from '../stokService'
+import { Modal } from '../ui'
 
-// REV-001: admin mengatur peran akun. Akun yang mendaftar sendiri berstatus
-// "Menunggu" dan baru bisa dipakai setelah disetujui di sini. Peran ini yang
-// dibaca aplikasi dan dipakai Firestore Rules, jadi tidak bisa diakali dari
-// sisi tampilan.
+const PERAN_SETUJU = ['kasir', 'operator']
+
 export default function Pengguna({ notify, saya, daftar }) {
   const [draft, setDraft] = useState({})
-  const jumlahMenunggu = daftar.data.filter(u => (u.role || MENUNGGU) === MENUNGGU).length
+  const [konfirmasi, setKonfirmasi] = useState(null) // { jenis: 'tolak' | 'hapus', u }
+  const [sibuk, setSibuk] = useState(false)
 
-  // Baris akun menunggu default ke Operator supaya admin cukup menekan Setujui.
+  const jumlahMenunggu = daftar.data.filter(u => u.role === MENUNGGU).length
   const peranBaris = u => draft[u.id] || (PERAN.includes(u.role) ? u.role : 'operator')
+  const adalahSaya = u => u.id === saya
 
-  const simpan = async (u, pesan) => {
-    const role = peranBaris(u)
+  const ubahPeran = async (u, role, pesan) => {
     try {
       await simpanPeranPengguna(u.id, role)
     } catch (err) {
@@ -26,6 +27,96 @@ export default function Pengguna({ notify, saya, daftar }) {
     }
     daftar.muatUlang()
     notify(`${pesan} ${u.nama || u.email}: ${LABEL_PERAN[role]}`)
+  }
+
+  const jalankanKonfirmasi = async () => {
+    const { jenis, u } = konfirmasi
+    setSibuk(true)
+    try {
+      if (jenis === 'tolak') {
+        await simpanPeranPengguna(u.id, DITOLAK)
+        daftar.muatUlang()
+        notify(`Akun ${u.nama || u.email} ditolak`)
+      } else {
+        await hapusPengguna(u.id)
+        daftar.muatUlang()
+        notify(`Akun ${u.nama || u.email} dihapus dari daftar pengguna`)
+      }
+      setKonfirmasi(null)
+    } catch (err) {
+      console.error('Gagal memproses akun:', err)
+      notify('Gagal memproses akun: ' + err.message)
+    }
+    setSibuk(false)
+  }
+
+  const aksiBaris = u => {
+    const diri = adalahSaya(u)
+    if (u.role === MENUNGGU) {
+      return (
+        <div className="user-actions">
+          <select
+            aria-label={`Peran untuk ${u.nama || u.email || u.id}`}
+            value={peranBaris(u)}
+            disabled={diri}
+            onChange={e => setDraft({ ...draft, [u.id]: e.target.value })}
+          >
+            {PERAN_SETUJU.map(p => (
+              <option value={p} key={p}>
+                {LABEL_PERAN[p]}
+              </option>
+            ))}
+          </select>
+          <button className="primary user-btn" disabled={diri} onClick={() => ubahPeran(u, peranBaris(u), 'Akun disetujui sebagai')}>
+            Setujui
+          </button>
+          <button className="ghost user-btn danger" disabled={diri} onClick={() => setKonfirmasi({ jenis: 'tolak', u })}>
+            Tolak
+          </button>
+        </div>
+      )
+    }
+    if (u.role === DITOLAK) {
+      return (
+        <div className="user-actions">
+          <button className="ghost user-btn" disabled={diri} onClick={() => ubahPeran(u, MENUNGGU, 'Akun dipulihkan, status')}>
+            Pulihkan
+          </button>
+          <button className="ghost user-btn danger" disabled={diri} onClick={() => setKonfirmasi({ jenis: 'hapus', u })}>
+            Hapus
+          </button>
+        </div>
+      )
+    }
+    return (
+      <div className="user-actions">
+        <select
+          aria-label={`Peran untuk ${u.nama || u.email || u.id}`}
+          value={peranBaris(u)}
+          disabled={diri}
+          onChange={e => setDraft({ ...draft, [u.id]: e.target.value })}
+        >
+          {PERAN.map(p => (
+            <option value={p} key={p}>
+              {LABEL_PERAN[p]}
+            </option>
+          ))}
+        </select>
+        <button
+          className="ghost user-btn"
+          disabled={diri || peranBaris(u) === u.role}
+          onClick={() => ubahPeran(u, peranBaris(u), 'Peran diubah menjadi')}
+        >
+          Simpan
+        </button>
+        <button className="ghost user-btn danger" disabled={diri} onClick={() => setKonfirmasi({ jenis: 'tolak', u })}>
+          Tolak
+        </button>
+        <button className="ghost user-btn danger" disabled={diri} onClick={() => setKonfirmasi({ jenis: 'hapus', u })}>
+          Hapus
+        </button>
+      </div>
+    )
   }
 
   return (
@@ -44,13 +135,13 @@ export default function Pengguna({ notify, saya, daftar }) {
       </div>
       {daftar.error && <p style={{ color: 'var(--peringatan)' }}>Gagal memuat pengguna: {daftar.error}</p>}
       <div className="card table-card">
-        <table>
+        <table className="tabel-akun">
           <thead>
             <tr>
               <th>NAMA</th>
               <th>EMAIL</th>
               <th>PERAN</th>
-              <th></th>
+              <th>TINDAKAN</th>
             </tr>
           </thead>
           <tbody>
@@ -61,51 +152,69 @@ export default function Pengguna({ notify, saya, daftar }) {
                 </td>
               </tr>
             )}
-            {daftar.data.map(u => {
-              const role = peranBaris(u)
-              const menunggu = (u.role || MENUNGGU) === MENUNGGU
-              return (
-                <tr key={u.id}>
-                  <td>
-                    <b>{u.nama || '-'}</b>
-                    {u.id === saya && <span className="tag" style={{ marginLeft: 8 }}>Akun ini</span>}
-                  </td>
-                  <td>{u.email || '-'}</td>
-                  <td>
-                    <select
-                      aria-label={`Peran untuk ${u.nama || u.email || u.id}`}
-                      value={role}
-                      onChange={e => setDraft({ ...draft, [u.id]: e.target.value })}
-                    >
-                      {PERAN.map(p => (
-                        <option value={p} key={p}>
-                          {LABEL_PERAN[p]}
-                        </option>
-                      ))}
-                    </select>
-                    {menunggu && <span className="tag" style={{ marginLeft: 8 }}>Menunggu</span>}
-                  </td>
-                  <td>
-                    {menunggu ? (
-                      <button className="ghost" onClick={() => simpan(u, 'Akun disetujui sebagai')}>
-                        Setujui
-                      </button>
-                    ) : (
-                      <button className="ghost" disabled={role === u.role} onClick={() => simpan(u, 'Peran diubah menjadi')}>
-                        Simpan
-                      </button>
-                    )}
-                  </td>
-                </tr>
-              )
-            })}
+            {daftar.data.map(u => (
+              <tr key={u.id}>
+                <td>
+                  <b>{u.nama || '-'}</b>
+                  {adalahSaya(u) && (
+                    <span className="tag" style={{ marginLeft: 8 }}>
+                      Akun ini
+                    </span>
+                  )}
+                </td>
+                <td>{u.email || '-'}</td>
+                <td>
+                  <span className={'tag peran-tag' + (u.role === DITOLAK ? ' ditolak' : '')}>
+                    {LABEL_PERAN[u.role] || LABEL_PERAN[MENUNGGU]}
+                  </span>
+                </td>
+                <td>{aksiBaris(u)}</td>
+              </tr>
+            ))}
           </tbody>
         </table>
       </div>
       <p style={{ fontSize: 12, color: 'var(--muted)', marginTop: 12 }}>
-        Akun baru mendaftar lewat halaman Daftar dan berstatus Menunggu: belum bisa membuka menu apa pun.
-        Pilih peran lalu tekan Setujui untuk mengaktifkannya.
+        Akun baru berstatus Menunggu: pilih peran lalu tekan Setujui. Tolak = akun tidak bisa membuka
+        aplikasi tetapi tetap tercatat; Pulihkan mengembalikannya ke status Menunggu. Hapus hanya
+        menghapus catatan akun di aplikasi.
       </p>
+
+      {konfirmasi && (
+        <Modal
+          title={konfirmasi.jenis === 'hapus' ? 'Hapus akun ini?' : 'Tolak akun ini?'}
+          close={() => !sibuk && setKonfirmasi(null)}
+        >
+          <p className="modal-note">
+            <b>{konfirmasi.u.nama || konfirmasi.u.email}</b> ({konfirmasi.u.email || '-'})
+          </p>
+          {konfirmasi.jenis === 'hapus' ? (
+            <>
+              <p className="modal-note">
+                Catatan akun di aplikasi dihapus, termasuk perannya. Data lain tidak berubah: transaksi
+                lama tetap ada karena nama kasir tersimpan sebagai teks di transaksi.
+              </p>
+              <p className="modal-note">
+                Akun login tetap ada di Firebase Authentication dan bisa muncul lagi bila yang
+                bersangkutan masuk. Untuk menghapus total, buka Firebase Console → Authentication.
+              </p>
+            </>
+          ) : (
+            <p className="modal-note">
+              Akun tidak bisa membuka aplikasi setelah ditolak. Statusnya bisa dipulihkan kembali ke
+              Menunggu kapan saja.
+            </p>
+          )}
+          <div className="modal-aksi">
+            <button type="button" className="ghost user-btn" disabled={sibuk} onClick={() => setKonfirmasi(null)}>
+              Batal
+            </button>
+            <button type="button" className="primary user-btn" disabled={sibuk} onClick={jalankanKonfirmasi}>
+              {sibuk ? 'Memproses...' : konfirmasi.jenis === 'hapus' ? 'Hapus akun' : 'Tolak akun'}
+            </button>
+          </div>
+        </Modal>
+      )}
     </section>
   )
 }

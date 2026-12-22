@@ -224,6 +224,17 @@ export async function daftarkanPengguna({ uid, email, nama }) {
   })
 }
 
+// Hapus akun dari daftar pengguna: hanya dokumen users/{uid}. Data lain
+// (transaksi, dst.) tidak disentuh — nama kasir di transaksi tersimpan sebagai teks.
+export async function hapusPengguna(uid) {
+  await tulis(async tx => {
+    const ref = doc(db, 'users', uid)
+    const snap = await tx.get(ref)
+    if (!snap.exists()) throw new Error('Pengguna tidak ditemukan')
+    tx.delete(ref)
+  })
+}
+
 export async function simpanPeranPengguna(uid, role) {
   await tulis(async tx => {
     const ref = doc(db, 'users', uid)

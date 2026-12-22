@@ -1,7 +1,7 @@
 // App shell: menyusun sidebar, header, dan halaman. Komponen ada di components/,
 // state Firestore & keranjang di hooks/.
 import { useState } from 'react'
-import { MENUNGGU, boleh, usePeran, useDaftarPengguna } from './peran'
+import { DITOLAK, MENUNGGU, boleh, usePeran, useDaftarPengguna } from './peran'
 import { useBarangMasukMenunggu, usePengawasNotif } from './notifikasi'
 import { useSuara } from './suara'
 import { kunciTanggal } from './laporan'
@@ -10,6 +10,7 @@ import Header from './components/Header'
 import Sidebar from './components/Sidebar'
 import Halaman from './components/Halaman'
 import MenungguPersetujuan from './components/MenungguPersetujuan'
+import Ditolak from './components/Ditolak'
 import Toast from './components/Toast'
 import { useProduk } from './hooks/useProduk'
 import { useKeranjang } from './hooks/useKeranjang'
@@ -26,7 +27,7 @@ export default function App({ user }) {
 
   // Akun "menunggu" tidak boleh menembak query apa pun: listener barang baru
   // dimulai setelah peran diketahui dan bukan "menunggu".
-  const { products, setProducts, loading } = useProduk(role === MENUNGGU ? null : user)
+  const { products, setProducts, loading } = useProduk(role === MENUNGGU || role === DITOLAK ? null : user)
   // Lonceng notifikasi: daftar akun hanya dimuat untuk admin, barang masuk hanya
   // untuk admin/operator — keduanya mengikuti izin Firestore Rules per peran.
   const daftarPengguna = useDaftarPengguna(role === 'admin')
@@ -66,6 +67,10 @@ export default function App({ user }) {
         periksa={peran.muatUlang}
       />
     )
+  }
+  // Akun ditolak: satu kartu, tanpa header/lonceng/menu.
+  if (role === DITOLAK) {
+    return <Ditolak nama={peran.nama || namaTampil} email={user.email || ''} periksa={peran.muatUlang} />
   }
 
   return (

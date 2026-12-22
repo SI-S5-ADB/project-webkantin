@@ -18,7 +18,7 @@ export default function Lonceng({ role, products, pengguna, masuk, setView, goya
   // "menunggu" tidak pernah sampai ke sini (App menampilkan halaman tunggu).
   const bolehAkun = role === 'admin'
   const bolehMasuk = role === 'admin' || role === 'operator'
-  const menunggu = bolehAkun ? pengguna.data.filter(u => (u.role || MENUNGGU) === MENUNGGU).length : 0
+  const menunggu = bolehAkun ? pengguna.data.filter(u => u.role === MENUNGGU).length : 0
   const masukBelum = bolehMasuk ? masuk.data.length : 0
   const masukTeratas = useMemo(() => {
     if (!bolehMasuk) return []

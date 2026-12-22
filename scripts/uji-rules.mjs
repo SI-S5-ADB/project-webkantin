@@ -61,6 +61,7 @@ const AKUN = {
   kasir: 'uid-kasir',
   menunggu: 'uid-menunggu',
   admin2: 'uid-admin2',
+  ditolak: 'uid-ditolak',
 }
 
 const authUntuk = peran =>
@@ -166,6 +167,7 @@ const USERS_MENUNGGU = { email: 'menunggu@biber.test', nama: 'Akun Menunggu', ro
 const USERS_ADMIN = { email: 'admin@biber.test', nama: 'Admin', role: 'admin', waktu: WAKTU }
 const USERS_ADMIN2 = { email: 'admin2@biber.test', nama: 'Admin Dua', role: 'admin', waktu: WAKTU }
 const USERS_KASIR = { email: 'kasir@biber.test', nama: 'Kasir', role: 'kasir', waktu: WAKTU }
+const USERS_DITOLAK = { email: 'ditolak@biber.test', nama: 'Akun Ditolak', role: 'ditolak', waktu: WAKTU }
 
 const f = path => `/databases/(default)/documents/${path}`
 const P = (peran, nama) => (peran === 'tanpa-login' ? 'uid-menunggu' : AKUN[peran])
@@ -281,6 +283,14 @@ uji('kasir ubah peran sendiri', 'DENY', 'kasir', 'update', f('users/uid-kasir'),
 uji('kasir ubah nama akun lain', 'DENY', 'kasir', 'update', f('users/uid-menunggu'), { nama: 'Nama Baru' }, USERS_MENUNGGU)
 uji('kasir ubah nama sendiri jadi kosong', 'DENY', 'kasir', 'update', f('users/uid-kasir'), { nama: '' }, USERS_KASIR)
 uji('menunggu ubah nama sendiri', 'DENY', 'menunggu', 'update', f('users/uid-menunggu'), { nama: 'Nama Baru' }, USERS_MENUNGGU)
+uji('admin menolak akun (role ditolak)', 'ALLOW', 'admin', 'update', f('users/uid-menunggu'), { role: 'ditolak' }, USERS_MENUNGGU)
+uji('admin pulihkan akun ditolak', 'ALLOW', 'admin', 'update', f('users/uid-ditolak'), { role: 'menunggu' }, USERS_DITOLAK)
+uji('ditolak baca barang', 'DENY', 'ditolak', 'get', f('barang/SKU-9999999'))
+uji('ditolak baca transaksi', 'DENY', 'ditolak', 'get', f('transaksi/t1'))
+uji('ditolak baca pengaturan toko', 'DENY', 'ditolak', 'get', f('pengaturan/toko'))
+uji('ditolak baca akun sendiri', 'ALLOW', 'ditolak', 'get', f('users/uid-ditolak'))
+uji('ditolak ubah role sendiri', 'DENY', 'ditolak', 'update', f('users/uid-ditolak'), { role: 'kasir' }, USERS_DITOLAK)
+uji('ditolak ubah nama sendiri', 'DENY', 'ditolak', 'update', f('users/uid-ditolak'), { nama: 'Nama Baru' }, USERS_DITOLAK)
 uji('admin hapus akun sendiri', 'DENY', 'admin', 'delete', f('users/uid-admin'), null, USERS_ADMIN)
 uji('admin hapus akun lain', 'ALLOW', 'admin', 'delete', f('users/uid-menunggu'), null, USERS_MENUNGGU)
 uji('admin turunkan peran sendiri', 'DENY', 'admin', 'update', f('users/uid-admin'), { role: 'kasir' }, USERS_ADMIN)

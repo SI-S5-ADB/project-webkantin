@@ -5,7 +5,7 @@
 // menyetujui dan memilih perannya lewat menu Pengguna.
 
 import { useCallback, useEffect, useState } from 'react'
-import { collection, doc, getDoc, onSnapshot } from 'firebase/firestore'
+import { collection, doc, onSnapshot } from 'firebase/firestore'
 import { db } from './db'
 import { daftarkanPengguna } from './stokService'
 
@@ -15,11 +15,16 @@ export const PERAN = ['operator', 'kasir', 'admin']
 // Akun baru: belum punya akses apa pun sampai admin memilih peran.
 export const MENUNGGU = 'menunggu'
 
+// Admin menolak pendaftaran: akun tetap ada, tapi tidak punya akses apa pun dan
+// tidak kembali menjadi "menunggu" saat login lagi.
+export const DITOLAK = 'ditolak'
+
 export const LABEL_PERAN = {
   operator: 'Operator',
   kasir: 'Kasir',
   admin: 'Admin',
   menunggu: 'Menunggu',
+  ditolak: 'Ditolak',
 }
 
 // Menu yang boleh dibuka tiap peran. Dipakai untuk menyembunyikan menu DAN
@@ -30,13 +35,15 @@ export const IZIN_MENU = {
   kasir: ['dashboard', 'pos', 'pengaturan'],
   admin: ['dashboard', 'pos', 'products', 'incoming', 'opname', 'expenses', 'reports', 'users', 'pengaturan'],
   menunggu: [],
+  ditolak: [],
 }
 
 export const boleh = (role, menu) => (IZIN_MENU[role] || []).includes(menu)
 
 // Peran tak dikenal / kosong diperlakukan sebagai "menunggu" (hak paling kecil),
-// bukan operator, supaya data lama yang rusak tidak membuka akses.
-const peranSah = v => (PERAN.includes(v) ? v : MENUNGGU)
+// bukan operator, supaya data lama yang rusak tidak membuka akses. "ditolak"
+// adalah status sah (bukan data rusak).
+const peranSah = v => (v === DITOLAK ? DITOLAK : PERAN.includes(v) ? v : MENUNGGU)
 
 // Peran akun yang sedang login. Kalau dokumen users/{uid} belum ada, dibuat
 // otomatis dengan peran "menunggu" supaya akun tidak mendapat akses diam-diam.
@@ -47,27 +54,33 @@ export function usePeran(user) {
   useEffect(() => {
     if (!user || !db) return
     let batal = false
+    const nama = () => user.displayName || (user.email || '').split('@')[0]
     setState(s => ({ ...s, loading: true, error: '' }))
-    ;(async () => {
-      try {
-        const snap = await getDoc(doc(db, 'users', user.uid))
+    // onSnapshot (bukan getDoc): kalau admin menghapus dokumen akun yang sedang
+    // login, perubahan langsung terlihat dan aplikasi kembali ke "menunggu".
+    const henti = onSnapshot(
+      doc(db, 'users', user.uid),
+      snap => {
+        if (batal) return
         if (snap.exists()) {
-          if (!batal) setState({ role: peranSah(snap.data().role), loading: false, error: '', baru: false, nama: snap.data().nama || '' })
+          const d = snap.data()
+          setState({ role: peranSah(d.role), loading: false, error: '', baru: false, nama: d.nama || '' })
           return
         }
-        await daftarkanPengguna({
-          uid: user.uid,
-          email: user.email || '',
-          nama: user.displayName || (user.email || '').split('@')[0],
+        // Dokumen belum ada / baru dihapus admin: buat lagi sebagai "menunggu".
+        daftarkanPengguna({ uid: user.uid, email: user.email || '', nama: nama() }).catch(err => {
+          console.error('Gagal membuat dokumen akun:', err)
         })
-        if (!batal) setState({ role: MENUNGGU, loading: false, error: '', baru: true, nama: user.displayName || (user.email || '').split('@')[0] })
-      } catch (err) {
+        setState({ role: MENUNGGU, loading: false, error: '', baru: true, nama: nama() })
+      },
+      err => {
         console.error('Gagal memuat peran akun:', err)
         if (!batal) setState({ role: MENUNGGU, loading: false, error: err.message, baru: false, nama: '' })
       }
-    })()
+    )
     return () => {
       batal = true
+      henti()
     }
   }, [user, versi])
 

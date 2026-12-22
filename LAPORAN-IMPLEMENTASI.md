@@ -1171,6 +1171,59 @@ ingin dibatasi hanya untuk staf, tinggal tambahkan `staf() &&` di cabang itu.
   langsung menampilkan "Kasir Uji Coba" (listener onSnapshot). Data uji
   dikembalikan ke "Kasir".
 
+### Langkah 1g: kelola akun (setujui/tolak/pulihkan/hapus) (22 Des 2026)
+
+**Status baru `ditolak`**
+- Rules `users` update: daftar peran menjadi
+  `['admin','operator','kasir','menunggu','ditolak']`. Aturan lain tidak berubah
+  (admin tetap tidak bisa mengubah/menghapus akunnya sendiri; create hanya
+  `role: 'menunggu'`). `staf()` tidak memuat `ditolak`, jadi akun ditolak tidak
+  punya akses data.
+- `peranSah()` mengenali `ditolak` sebagai status sah; `IZIN_MENU.ditolak = []`.
+- Tes rules 99 → **107/107**: `admin menolak akun` ALLOW, `admin pulihkan akun`
+  ALLOW, `ditolak baca barang/transaksi/pengaturan toko` DENY, `ditolak baca
+  akun sendiri` ALLOW, `ditolak ubah role sendiri` DENY, `ditolak ubah nama
+  sendiri` DENY.
+
+**Menu Pengguna (admin)**
+- Menunggu: pilih peran (Kasir/Operator) + **Setujui** + **Tolak**.
+- Aktif (operator/kasir/admin lain): ubah peran + **Simpan** + **Tolak** +
+  **Hapus**.
+- Ditolak: **Pulihkan** (kembali ke Menunggu) + **Hapus**.
+- Baris akun sendiri: semua tombol/select nonaktif.
+- Konfirmasi modal untuk Tolak & Hapus. Modal Hapus memuat catatan bahwa akun
+  login tetap ada di Firebase Authentication (dan bisa muncul lagi) dan untuk
+  menghapus total harus lewat Firebase Console → Authentication.
+- Hapus memakai `hapusPengguna()` (`stokService`) = `deleteDoc`/transaction
+  delete pada `users/{uid}` saja; transaksi lama tidak disentuh.
+- Di lebar ≤520px tabel akun berubah menjadi kartu bertumpuk (`.tabel-akun`);
+  di 360px tidak ada scroll horizontal dan semua tombol dalam layar.
+
+**Halaman akun ditolak** — `components/Ditolak.jsx`: hanya kartu
+"Pendaftaran Anda ditolak. Hubungi admin…" + **Keluar** (+ "Periksa status"),
+tanpa header, lonceng, sidebar, atau menu.
+
+**Akun ditolak yang login ulang** tidak berubah menjadi menunggu: dokumennya
+sudah ada, dan `daftarkanPengguna` hanya menulis bila dokumen belum ada.
+
+**Dokumen dihapus saat akun masih login** — `usePeran` kini memakai
+`onSnapshot` (dulu `getDoc`): saat dokumen hilang, aplikasi langsung kembali ke
+halaman "Menunggu persetujuan admin" dan dokumen baru (`role: 'menunggu'`)
+dibuat, tanpa error.
+
+**Lonceng admin** menghitung akun menunggu secara eksplisit (`u.role ===
+'menunggu'`), jadi akun `ditolak` tidak ikut dihitung.
+
+**Bukti uji produksi** (akun uji `uji.tolak.*@biber.test`, dihapus setelah uji):
+Tolak → toast "Akun … ditolak", baris menjadi "Ditolak | Pulihkan | Hapus" ·
+login akun itu → kartu "Pendaftaran Anda ditolak", tanpa header/lonceng/menu,
+konsol bersih · reload → tetap ditolak · admin Pulihkan → tab akun langsung
+berubah ke "Menunggu persetujuan admin" (onSnapshot) · admin menghapus dokumen
+saat akun login → halaman "Menunggu" + dokumen baru `role: menunggu`, tanpa
+error · Setujui → peran Operator, tombol berubah ke Simpan/Tolak/Hapus ·
+Hapus → modal berisi catatan Authentication, konfirmasi → dokumen `users`
+hilang (404), toast "dihapus dari daftar pengguna", data lain utuh.
+
 ## Yang belum diuji (butuh akun/data/perangkat nyata)
 
 - Isian form login dengan klik manual (kredensial sudah diverifikasi lewat
