@@ -1214,6 +1214,11 @@ dibuat, tanpa error.
 **Lonceng admin** menghitung akun menunggu secara eksplisit (`u.role ===
 'menunggu'`), jadi akun `ditolak` tidak ikut dihitung.
 
+**Pembeda akun di menu Pengguna**: tiap baris menampilkan teks kecil
+`ID …<6 karakter terakhir UID> · daftar <tanggal>` dari `users/{uid}.waktu`
+(dokumen lama tanpa `waktu` → "tanggal tidak tercatat"), supaya akun dengan
+email sama tetap bisa dibedakan. Tidak ada perubahan rules.
+
 **Bukti uji produksi** (akun uji `uji.tolak.*@biber.test`, dihapus setelah uji):
 Tolak → toast "Akun … ditolak", baris menjadi "Ditolak | Pulihkan | Hapus" ·
 login akun itu → kartu "Pendaftaran Anda ditolak", tanpa header/lonceng/menu,

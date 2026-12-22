@@ -9,6 +9,17 @@ import { Modal } from '../ui'
 
 const PERAN_SETUJU = ['kasir', 'operator']
 
+// Email bisa sama (mis. satu orang daftar dua kali), jadi tiap baris menampilkan
+// potongan UID + tanggal daftar supaya akun bisa dibedakan.
+const idPendek = uid => String(uid || '').slice(-6) || '-'
+
+const tanggalDaftar = waktu => {
+  if (!waktu) return 'tanggal tidak tercatat'
+  const d = typeof waktu.toDate === 'function' ? waktu.toDate() : new Date((waktu.seconds || 0) * 1000)
+  if (!d || Number.isNaN(d.getTime())) return 'tanggal tidak tercatat'
+  return 'daftar ' + d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })
+}
+
 export default function Pengguna({ notify, saya, daftar }) {
   const [draft, setDraft] = useState({})
   const [konfirmasi, setKonfirmasi] = useState(null) // { jenis: 'tolak' | 'hapus', u }
@@ -161,6 +172,9 @@ export default function Pengguna({ notify, saya, daftar }) {
                       Akun ini
                     </span>
                   )}
+                  <small className="user-meta">
+                    ID …{idPendek(u.id)} · {tanggalDaftar(u.waktu)}
+                  </small>
                 </td>
                 <td>{u.email || '-'}</td>
                 <td>
