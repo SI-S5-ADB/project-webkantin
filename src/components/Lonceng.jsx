@@ -11,8 +11,26 @@ export default function Lonceng({ role, products, pengguna, masuk, setView, goya
   const [buka, setBuka] = useState(false)
   const wrap = useRef(null)
   const stok = useMemo(() => ringkasanStok(products), [products])
-  const menunggu = role === 'admin' ? pengguna.data.filter(u => (u.role || MENUNGGU) === MENUNGGU).length : 0
-  const masukBelum = role === 'admin' || role === 'operator' ? masuk.data.length : 0
+  // Isi lonceng per peran:
+  // - admin: stok menipis + akun menunggu + barang masuk
+  // - operator: stok menipis + barang masuk (5 terakhir)
+  // - kasir: hanya stok menipis
+  // "menunggu" tidak pernah sampai ke sini (App menampilkan halaman tunggu).
+  const bolehAkun = role === 'admin'
+  const bolehMasuk = role === 'admin' || role === 'operator'
+  const menunggu = bolehAkun ? pengguna.data.filter(u => (u.role || MENUNGGU) === MENUNGGU).length : 0
+  const masukBelum = bolehMasuk ? masuk.data.length : 0
+  const masukTeratas = useMemo(() => {
+    if (!bolehMasuk) return []
+    const nama = new Map(products.map(p => [p.id, p.name || p.nama]))
+    return masuk.data.slice(0, 5).map(x => ({
+      id: x.id,
+      kode: x.kode,
+      nama: nama.get(x.kode) || x.kode,
+      qty: x.qty ?? 0,
+      unit: 'pcs',
+    }))
+  }, [bolehMasuk, masuk.data, products])
   const total = (stok.ada ? 1 : 0) + (menunggu > 0 ? 1 : 0) + (masukBelum > 0 ? 1 : 0)
   // Kasir tidak boleh membuka Data Barang — arahkan ke Dashboard yang juga
   // menampilkan stok menipis.
@@ -118,7 +136,14 @@ export default function Lonceng({ role, products, pengguna, masuk, setView, goya
               <PackagePlus size={16} />
               <span>
                 <b>{masukBelum} barang masuk belum diproses</b>
-                <small>Buka Barang Masuk untuk menandai</small>
+                {masukTeratas.map(x => (
+                  <small key={x.id}>
+                    {x.nama} · +{x.qty} {x.unit}
+                  </small>
+                ))}
+                {masukBelum > masukTeratas.length && (
+                  <small>{masukBelum - masukTeratas.length} lainnya · Buka Barang Masuk untuk menandai</small>
+                )}
               </span>
             </button>
           )}

@@ -1039,6 +1039,33 @@ Catatan: kalau Rules Playground menampilkan "Allowed" untuk delete akun sendiri,
 periksa apakah halaman Console memuat ruleset terbit terbaru (ruleset live saat
 ini memuat syarat `request.auth.uid != uid`).
 
+### Langkah 1b: isi lonceng per peran (22 Des 2026)
+
+`components/Lonceng.jsx`: isi panel dibatasi per peran dan barang masuk kini
+ditampilkan sebagai daftar (bukan hanya jumlah):
+- **Admin**: stok menipis/habis + akun menunggu persetujuan + barang masuk
+  (5 terakhir: nama produk, jumlah, satuan) + tombol suara.
+- **Operator**: stok menipis/habis + barang masuk 5 terakhir. Tidak ada akun
+  menunggu dan tidak ada tombol suara.
+- **Kasir**: hanya stok menipis/habis (klik membuka Dashboard, bukan Data Barang).
+- **Menunggu**: tidak dirender sama sekali (App hanya menampilkan halaman
+  tunggu persetujuan; header, sidebar, dan lonceng tidak ada).
+
+Query pengikut peran: `users` hanya dimuat untuk admin, `pergerakanStok` hanya
+untuk admin/operator — jadi kasir dan akun menunggu tidak pernah mengirim
+pembacaan yang akan ditolak rules.
+
+Bukti di browser (build lokal, akun asli):
+- Operator: panel = "131 barang stok habis · 3 barang menipis · 2 barang masuk
+  belum diproses (CANON BALL +13 pcs, BETTER caramel +12 pcs)" — tanpa akun
+  menunggu, tanpa kontrol suara.
+- Kasir: panel = stok saja; teks "barang masuk"/"akun menunggu" tidak ada;
+  konsol tanpa error.
+- Admin: panel = stok + "1 akun menunggu persetujuan" + "2 barang masuk belum
+  diproses (…) + tombol suara".
+- Menunggu (anggadelfiana19@gmail.com): hanya teks "Menunggu persetujuan
+  admin"; tidak ada `header`, `.sidebar`, maupun `.bell`.
+
 ## Yang belum diuji (butuh akun/data/perangkat nyata)
 
 - Isian form login dengan klik manual (kredensial sudah diverifikasi lewat
