@@ -1279,6 +1279,44 @@ landscape 640x360 dan 844x390:
   buka, `visible` setelah overlay diketuk; overlay hilang saat drawer ditutup;
 - menu profil: `Keluar` ada di dalam layar (97..339px, tinggi 34px).
 
+### Drawer HP landscape: satu kontainer gulir (22 Des 2026)
+
+Masalah: pada layar pendek (~300-400px) hanya logo, kartu Outlet, judul
+"MENU UTAMA" dan "Pengaturan" yang terlihat — daftar menu runtuh karena
+`nav` memakai `flex:1; min-height:0` di dalam kolom setinggi layar.
+
+Perbaikan:
+- Drawer HP kini **satu kontainer gulir**: `.sidebar` → `height:100vh;
+  height:100dvh; max-height:100dvh; overflow-y:auto; overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch`. `nav` dikembalikan ke `flex:none;
+  min-height:auto; overflow:visible`; semua anak drawer `flex-shrink:0`
+  (logo, outlet, label, menu, profil, Keluar tidak menyusut).
+- Footer (Pengaturan, Keluar, profil) tetap anak terakhir alur flex, bukan
+  `fixed`; jarak aman `calc(16px + env(safe-area-inset-bottom))` (layar pendek)
+  dan `calc(14px + env(...))` (portrait).
+- Tombol tutup (X) kini `position:sticky; top:10px; align-self:flex-end;
+  margin-bottom:-40px` → tetap di pojok kanan atas saat isi drawer digulir.
+- `@media (max-height:500px) and (max-width:1000px)`: logo maks 40px, kartu
+  "Outlet aktif" disembunyikan, tinggi tombol 38px, padding rapat, X `top:6px`.
+- Breakpoint lembar sempit (rail 70px) dibatasi `min-height:500.02px`, dan blok
+  drawer HP ikut berlaku pada `(max-height:500px) and (max-width:1000px)` —
+  jadi HP landscape lebar 640-1000px memakai drawer yang bisa digulir, bukan
+  rail ikon.
+
+Bukti emulator (akun admin, 9 menu) — drawer = tinggi layar, `nav` `visible`,
+seluruh isi di satu kontainer `overflow-y:auto`:
+
+| viewport | drawer/layar | bisa gulir | menu terakhir | Keluar (bottom) | outlet | X saat di bawah |
+|---|---|---|---|---|---|---|
+| 360x640 | 640/640 | ya | Pengguna ✓ | 576 | tampil | 28 (sticky) |
+| 390x844 | 844/844 | tidak perlu | Pengguna ✓ | 681 | tampil | 28 |
+| 640x360 | 360/360 | ya | Pengguna ✓ | 300 | disembunyikan | 12 |
+| 844x390 | 390/390 | ya | Pengguna ✓ | 332 | disembunyikan | 12 |
+
+Interaksi: klik menu "Pengaturan" → drawer tertutup, `body overflow` kembali
+`visible`, judul header jadi "Pengaturan"; overlay diketuk → tertutup; 360px
+`scrollWidth 360 = innerWidth`, drawer kanan 300px (tidak ada scroll horizontal).
+
 ## Yang belum diuji (butuh akun/data/perangkat nyata)
 
 - Isian form login dengan klik manual (kredensial sudah diverifikasi lewat
