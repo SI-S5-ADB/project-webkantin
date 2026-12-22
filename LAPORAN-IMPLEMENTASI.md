@@ -278,6 +278,35 @@ Bukti uji (produksi `https://biber-food.web.app`):
 - **Belum diuji**: penyelesaian login Google sungguhan sampai halaman
   "Menunggu persetujuan admin" (butuh akun Google dan browser biasa).
 
+## Panel lonceng di layar HP (< 640px, 22 Des 2026)
+
+- `style.css`: satu blok `@media(max-width:639.98px)` — `.notif-panel` jadi
+  `position: fixed; left/right: 12px; top: 84px; width: auto; max-width: none;
+  max-height: 70vh; overflow-y: auto` (top 84 = header 76px di breakpoint
+  `max-width:700px` + 8px).
+- Item di HP: `min-height: 44px`, teks `b`/`small` kembali wrap
+  (`white-space: normal`), jadi tidak ada lagi ellipsis/teks terpotong.
+- Layar ≥ 640px tidak berubah: `.notif-panel` tetap `position: absolute`,
+  `right: 0; top: 38px; width: 330px`.
+- Tidak ada perubahan pada `main.jsx`/markup — hanya CSS.
+
+Bukti uji (diukur di produksi `https://biber-food.web.app` sesi admin, dan di
+build lokal):
+- 360px: panel `position: fixed`, left 12 / right 348, top 84 (header 76),
+  lebar 336 (= 360 − 24), `max-height` 518px (70% dari 740), item 127px,
+  `min-height` 44px, 0 elemen teks terpotong, `scrollWidth` halaman 360 =
+  viewport 360.
+- 390px: left 12 / right 378, top 84, lebar 366 (= 390 − 24), `max-height`
+  590,8px (70% dari 844), 0 teks terpotong, `scrollWidth` 390 = viewport.
+- Luapan: item digandakan sampai melebihi 70vh → tinggi panel berhenti di
+  590,8px, `overflow-y: auto`, `scrollTop` bisa digeser (0 → 200), halaman
+  tetap tanpa scroll horizontal.
+- 641px: kembali ke perilaku lama (`position: absolute`, lebar 330, top 63 di
+  viewport = 38 di dalam header), tanpa scroll horizontal.
+- Semua halaman (Dashboard, Kasir, Data Barang, Barang Masuk, Stok Opname,
+  Biaya Operasional, Laporan Keuangan, Pengguna) di lebar 360px:
+  `scrollWidth` = 360, tidak ada scroll horizontal.
+
 ## Yang belum diuji (butuh akun/data/perangkat nyata)
 
 - Isian form login dengan klik manual (kredensial sudah diverifikasi lewat
