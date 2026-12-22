@@ -197,6 +197,13 @@ uji('admin ubah barang', 'ALLOW', 'admin', 'update', f('barang/SKU-9999999'), { 
 // ---- TRANSAKSI ----
 uji('kasir baca transaksi', 'ALLOW', 'kasir', 'get', f('transaksi/t1'))
 uji('menunggu baca transaksi', 'DENY', 'menunggu', 'get', f('transaksi/t1'))
+uji('menunggu baca pengeluaran', 'DENY', 'menunggu', 'get', f('pengeluaran/p1'))
+uji('menunggu baca pergerakan stok', 'DENY', 'menunggu', 'get', f('pergerakanStok/m1'))
+uji('menunggu baca ringkasan harian', 'DENY', 'menunggu', 'get', f('ringkasanHarian/2026-12-22'))
+uji('menunggu baca kategori', 'DENY', 'menunggu', 'get', f('pengaturan/kategori'))
+uji('menunggu baca akun orang lain', 'DENY', 'menunggu', 'get', f('users/uid-admin'))
+uji('menunggu simpan transaksi', 'DENY', 'menunggu', 'create', f('transaksi/t2'), TRANSAKSI_LAMA)
+uji('menunggu tulis toko', 'DENY', 'menunggu', 'update', f('pengaturan/toko'), { ...TOKO_LAMA, nama: 'X' }, TOKO_LAMA)
 uji('kasir simpan transaksi', 'ALLOW', 'kasir', 'create', f('transaksi/t1'), TRANSAKSI_LAMA)
 uji('operator simpan transaksi', 'ALLOW', 'operator', 'create', f('transaksi/t1'), TRANSAKSI_LAMA)
 uji('menunggu simpan transaksi', 'DENY', 'menunggu', 'create', f('transaksi/t1'), TRANSAKSI_LAMA)
@@ -211,6 +218,7 @@ uji('admin hapus transaksi', 'ALLOW', 'admin', 'delete', f('transaksi/t1'), null
 // ---- PENGELUARAN ----
 uji('operator baca pengeluaran', 'ALLOW', 'operator', 'get', f('pengeluaran/p1'))
 uji('kasir baca pengeluaran', 'DENY', 'kasir', 'get', f('pengeluaran/p1'))
+uji('kasir tulis pengeluaran', 'DENY', 'kasir', 'create', f('pengeluaran/p2'), PENGELUARAN_LAMA)
 uji('operator simpan pengeluaran', 'ALLOW', 'operator', 'create', f('pengeluaran/p1'), PENGELUARAN_LAMA)
 uji('admin simpan pengeluaran', 'ALLOW', 'admin', 'create', f('pengeluaran/p1'), PENGELUARAN_LAMA)
 uji('kasir simpan pengeluaran', 'DENY', 'kasir', 'create', f('pengeluaran/p1'), PENGELUARAN_LAMA)

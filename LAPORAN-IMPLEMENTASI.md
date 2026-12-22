@@ -1099,6 +1099,30 @@ Bukti di browser (build lokal, akun asli):
   pergerakanStok/ringkasanHarian/kategori = **403**, simpan transaksi = **403**,
   baca dokumen akun sendiri = **200**.
 
+### Langkah 1d: bukti pembatasan per peran lewat tes rules (22 Des 2026)
+
+Aplikasi tidak memakai routing URL, jadi "memaksa alamat" tidak menguji apa pun.
+Pembatasan dibuktikan di sisi server (Rules API `projects:test`, 94 kasus) dan
+dengan REST terhadap aturan yang sudah dideploy:
+
+| Peran | Tindakan yang dicoba | Hasil |
+|---|---|---|
+| operator | `update pengaturan/toko` | **DENY** (403 pada REST) |
+| operator | `update kategori` | ALLOW |
+| kasir | `read pengeluaran` (list) | **DENY** (403) |
+| kasir | `create pengeluaran` | **DENY** |
+| kasir | `update barang` harga/nama | **DENY** |
+| kasir | `update barang` hanya `stok` | ALLOW |
+| kasir | `delete` barang / `update`/`delete` transaksi | **DENY** |
+| menunggu | `read` barang, toko, transaksi, pengeluaran, pergerakanStok, ringkasanHarian, kategori, akun orang lain | **DENY** (semua 403) |
+| menunggu | `create` transaksi, `update` toko | **DENY** |
+| menunggu | `read` dokumen akun sendiri | ALLOW (200) |
+| tanpa login | semua | **DENY** (401/403) |
+
+Tambahan kasus baru pada skrip: `kasir tulis pengeluaran`, dan matriks
+"menunggu" untuk pengeluaran, pergerakanStok, ringkasanHarian, kategori, akun
+orang lain, simpan transaksi, tulis toko.
+
 ## Yang belum diuji (butuh akun/data/perangkat nyata)
 
 - Isian form login dengan klik manual (kredensial sudah diverifikasi lewat
