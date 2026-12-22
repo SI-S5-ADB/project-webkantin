@@ -48,9 +48,11 @@ Untuk akun owner/admin pertama, buka `users/{uid}` di Firebase Console dan ubah
 `role` menjadi `admin`; setelah itu peran akun lain diatur dari menu **Pengguna**.
 Lupa kata sandi: tautan "Lupa kata sandi?" di halaman masuk mengirim email
 pengaturan ulang lewat Firebase Auth. Tombol **Masuk dengan Google**
-(`signInWithPopup` + `GoogleAuthProvider`) ada di bawah tombol Masuk dengan
-pemisah "atau"; akun Google baru otomatis dicatat sebagai `menunggu` dan
-mengikuti alur persetujuan admin yang sama.
+(`GoogleAuthProvider` + `signInWithPopup`) ada di bawah tombol Masuk dengan
+pemisah "atau"; bila popup diblokir browser, aplikasi otomatis beralih ke
+`signInWithRedirect` dan hasilnya dibaca `getRedirectResult` saat halaman
+dimuat. Akun Google baru otomatis dicatat sebagai `menunggu` dan mengikuti
+alur persetujuan admin yang sama.
 
 ## Struktur singkat
 

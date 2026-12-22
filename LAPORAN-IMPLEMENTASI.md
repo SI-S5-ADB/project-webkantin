@@ -243,6 +243,41 @@ Bukti uji:
   jalur `popup-closed-by-user` dan `account-exists-with-different-credential`
   baru terverifikasi lewat pemetaan kode.
 
+## Fallback redirect bila popup Google diblokir (22 Des 2026)
+
+- `Login.jsx`: `GoogleAuthProvider` dibuat sebelum `try`, dan
+  `signInWithPopup` dipanggil **langsung** di handler klik tanpa `await`
+  sebelumnya, jadi browser masih menganggapnya tindakan pengguna.
+- Bila popup diblokir (`auth/popup-blocked`), alur berlanjut dengan
+  `signInWithRedirect` halaman penuh dan pesan "Jendela masuk Google diblokir
+  browser. Mengalihkan ke halaman masuk Google…". Galat redirect tampil di
+  form masuk.
+- `main.jsx`: `getRedirectResult` diproses sekali saat aplikasi dimuat —
+  `hasil.user` dicatat lewat `catatPenggunaGoogle` (fungsi yang sama dengan
+  jalur popup, role `menunggu`), dan galatnya diteruskan sebagai prop
+  `galatAwal` ke `Login` supaya pesan (mis. email sudah terdaftar dengan kata
+  sandi) langsung terlihat.
+- `pesanGalatGoogle` dipakai kedua jalur; kasus
+  `account-exists-with-different-credential` menyertakan alamat email dari
+  `err.customData.email`.
+- `firestore.rules` tidak diubah.
+
+Bukti uji (produksi `https://biber-food.web.app`):
+- Bundle produksi `index-CxvbfrDg.js` identik dengan `dist` lokal
+  (sha256 `4b2110d534…`), dan berisi kode fallback redirect.
+- Klik "Masuk dengan Google" di browser otomasi (popup selalu diblokir di
+  headless) → halaman berpindah ke
+  `accounts.google.com/v3/signin/identifier?...&context_uri=https%3A%2F%2Fbiber-food.web.app`
+  — jalur `auth/popup-blocked` → `signInWithRedirect` terbukti jalan di domain
+  produksi.
+- Kembali ke `https://biber-food.web.app/`: halaman masuk tampil normal tanpa
+  pesan galat, jadi `getRedirectResult` tanpa hasil tidak mengganggu aplikasi.
+- Diuji juga di `127.0.0.1:5288`: popup diblokir, lalu redirect ditolak
+  `auth/unauthorized-domain` (domain lokal memang tidak didaftarkan) — uji
+  fallback harus di domain produksi.
+- **Belum diuji**: penyelesaian login Google sungguhan sampai halaman
+  "Menunggu persetujuan admin" (butuh akun Google dan browser biasa).
+
 ## Yang belum diuji (butuh akun/data/perangkat nyata)
 
 - Isian form login dengan klik manual (kredensial sudah diverifikasi lewat
