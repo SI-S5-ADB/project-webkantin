@@ -1,6 +1,9 @@
 import { useState, useMemo } from 'react'
-import { useRingkasan, useTransaksiTerbaru, awalPeriode, kunciTanggal, jumlahRingkasan, kelompokRingkasan, formatWaktu, kodeTrx, unduhCsv } from '../laporan'
+import { useRingkasan, useTransaksiTerbaru, awalPeriode, jumlahRingkasan, kelompokRingkasan, formatWaktu, kodeTrx } from '../laporan'
 import { format, persen, Stat } from '../ui'
+import { useToko } from '../hooks/usePengaturan'
+import { LABEL_PERAN } from '../peran'
+import UnduhLaporan from '../components/laporan/UnduhLaporan'
 import {
   TrendingUp,
   WalletCards,
@@ -8,12 +11,13 @@ import {
   ReceiptText,
 } from 'lucide-react'
 
-export default function Reports() {
+export default function Reports({ role, namaTampil, daftarPengguna }) {
   const [periode, setPeriode] = useState('harian')
   const sekarang = new Date()
   const dari = awalPeriode(periode, sekarang)
   const ring = useRingkasan(dari)
   const terbaru = useTransaksiTerbaru(dari, 20)
+  const toko = useToko()
 
   const total = useMemo(() => jumlahRingkasan(ring.data), [ring.data])
   const laba = total.omzet - total.hpp
@@ -132,7 +136,10 @@ export default function Reports() {
             ['Biaya operasional', `(${format(operasional)})`],
             ['Keuntungan bersih', format(bersih)],
           ].map((r, i, semua) => (
-            <div className={i === semua.length - 1 ? 'finance-total' : ''} key={r[0]}>
+            <div
+              className={i === semua.length - 1 ? `finance-total ${bersih < 0 ? 'rugi' : bersih === 0 ? 'impas' : ''}`.trim() : ''}
+              key={r[0]}
+            >
               <span>{r[0]}</span>
               <b>{r[1]}</b>
             </div>
@@ -145,12 +152,15 @@ export default function Reports() {
             <h3>Transaksi terbaru</h3>
             <p>20 transaksi terakhir pada periode terpilih</p>
           </div>
-          <button
-            className="link"
-            onClick={() => unduhCsv(ring.data, `laporan-${periode}-${kunciTanggal(new Date())}.csv`)}
-          >
-            Unduh laporan
-          </button>
+          <UnduhLaporan
+            jenis={periode}
+            dari={dari}
+            sampai={sekarang}
+            ringkasan={ring}
+            toko={toko}
+            pengguna={daftarPengguna?.data || []}
+            pencetak={{ nama: namaTampil || '-', peran: LABEL_PERAN[role] || role || '-' }}
+          />
         </div>
         <table>
           <thead>

@@ -113,37 +113,6 @@ export function waktuRelatif(d) {
 
 export const kodeTrx = t => '#' + t.id.slice(0, 8).toUpperCase()
 
-// Unduh CSV ringkasan per hari (pemisah ';' supaya rapi di Excel Indonesia)
-export function unduhCsv(docs, namaFile) {
-  const esc = v => '"' + String(v ?? '').replace(/"/g, '""') + '"'
-  const baris = [
-    ['Tanggal', 'Transaksi', 'Item', 'Omzet', 'HPP', 'Operasional', 'Laba kotor', 'Laba bersih'].map(esc).join(';'),
-  ]
-  for (const d of docs) {
-    const kotor = (d.omzet || 0) - (d.hpp || 0)
-    baris.push(
-      [
-        d.tanggal,
-        d.transaksi || 0,
-        d.item || 0,
-        d.omzet || 0,
-        d.hpp || 0,
-        d.operasional || 0,
-        kotor,
-        kotor - (d.operasional || 0),
-      ]
-        .map(esc)
-        .join(';')
-    )
-  }
-  const blob = new Blob(['\uFEFF' + baris.join('\n')], { type: 'text/csv;charset=utf-8' })
-  const a = document.createElement('a')
-  a.href = URL.createObjectURL(blob)
-  a.download = namaFile
-  a.click()
-  URL.revokeObjectURL(a.href)
-}
-
 // ---- HOOK (pengambilan data dari Firestore) ----
 import { useEffect, useState } from 'react'
 import { collection, getDocs, limit, orderBy, query, Timestamp, where } from 'firebase/firestore'

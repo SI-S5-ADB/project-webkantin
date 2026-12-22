@@ -67,7 +67,9 @@ export default function Halaman({
           <Opname products={products} setProducts={setProducts} notify={notify} />
         )}
         {view === 'expenses' && boleh(role, 'expenses') && <Expenses notify={notify} />}
-        {view === 'reports' && boleh(role, 'reports') && <Reports />}
+        {view === 'reports' && boleh(role, 'reports') && (
+          <Reports role={role} namaTampil={namaTampil} daftarPengguna={daftarPengguna} />
+        )}
         {view === 'users' && boleh(role, 'users') && (
           <Pengguna notify={notify} saya={user.uid} daftar={daftarPengguna} />
         )}
