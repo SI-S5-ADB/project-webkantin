@@ -64,6 +64,8 @@ src/
                   dashboard, pos, products, incoming, opname, expenses,
                   reports, users
   ui.jsx          helper bersama: format, Foto, Modal, Stat, dibanding, persen
+  ScanKamera.jsx  pemindai barcode kamera (BarcodeDetector atau @zxing/browser,
+                  dimuat lazy saat tombol Scan diklik)
   Login.jsx       form masuk, daftar akun, dan lupa kata sandi
   stokService.js  semua penulisan Firestore lewat tulis() (cek internet,
                   transaksi, kunci anti klik ganda)

@@ -548,6 +548,56 @@ Bukti uji (produksi `https://biber-food.web.app`, sesi admin lalu dihapus):
 - 360px: sidebar memang disembunyikan (`display:none`); `scrollWidth` 353
   untuk viewport 360 → tidak ada scroll horizontal.
 
+## REV-007: scan barcode lewat kamera (22 Des 2026)
+
+- Komponen baru `src/ScanKamera.jsx` (dimuat `React.lazy` saat tombol diklik,
+  dipakai Kasir dan form Data Barang). Kamera belakang
+  (`facingMode: environment`), modal `.modal` yang kini punya
+  `max-height: calc(100vh - 32px); overflow-y:auto` supaya pas di HP.
+- Mesin deteksi: `BarcodeDetector` (`ean_13`, `code_128`, `qr_code`) bila ada;
+  kalau tidak, `@zxing/browser` (ditambah `@zxing/library` untuk hint format)
+  diimpor dinamis saat kamera mulai. Pustaka **tidak** dimuat kalau tombol
+  belum diklik (terbukti: chunk `esm-*.js` belum ada sebelum modal dibuka).
+- Mode beruntun: kamera tetap terbuka; tiap kode yang dikenali →
+  `onKode(kode)` (Kasir: qty +1), bip (WebAudio 880 Hz) + getar, kode yang sama
+  diabaikan 1 detik (`ref` kode + waktu), tombol **Selesai** menutup.
+- Barcode tidak dikenal: modal menampilkan "Barcode … tidak ditemukan. Coba
+  barcode lain, atau ketik kodenya manual di bawah." + toast, kamera tetap
+  terbuka, ada kolom **Input manual**.
+- Senter (`torch`) muncul hanya bila `track.getCapabilities().torch` ada.
+- Galat kamera dipetakan ke bahasa Indonesia: `NotAllowedError` (izin ditolak),
+  `NotFoundError`/`OverconstrainedError` (kamera tidak ada), `NotReadableError`
+  (dipakai aplikasi lain), `AbortError`.
+- Stream dihentikan saat modal ditutup/pindah halaman (cleanup `useEffect`:
+  `clearInterval`, `controls.stop()`, `track.stop()`).
+- Form Data Barang: kolom barcode sekarang punya baris input + tombol **Scan**
+  (mengisi field lalu modal scan menutup), plus peringatan merah
+  "Barcode … sudah dipakai <nama>" bila barcode sudah dipakai barang lain
+  (barang yang sedang diedit dikecualikan).
+- `@zxing/browser` ditambahkan ke `package.json` (satu-satunya dependensi baru).
+- `UJI-BARKODE.md` diperbarui: penjelasan mesin kamera, mode beruntun, senter,
+  input manual, tombol scan di Data Barang, dan tabel uji dengan kolom
+  **Kamera**.
+
+Bukti uji:
+- Browser otomasi tidak punya kamera: modal menampilkan "Izin kamera ditolak…",
+  lalu `ScanKamera-*.js` tetap terunduh (6,3 kB) dan `esm-*.js` (ZXing) tidak.
+- Kamera palsu (`canvas.captureStream`) berisi barcode EAN-13: dengan
+  `BarcodeDetector` tidak tersedia di headless, ZXing memuat
+  `esm-*.js` (453 kB) + `esm-*.js` (26,9 kB) lalu membaca kode dan menambah
+  keranjang berulang (Rp 2.500 → 5.000 → 10.000 → …) tanpa menutup kamera;
+  pesan "8991234567891 masuk keranjang" muncul.
+- Kode sama 3× dalam satu tick → qty tidak bertambah; setelah 1,2 s → bertambah
+  (jeda 1 detik bekerja).
+- Tutup modal → track kamera `ended`; pindah halaman → modal & stream berhenti.
+- Kode tak dikenal (`ZZZ-999`) → pesan di modal + toast "tidak dikenali".
+- Form Data Barang: tombol Scan mengisi barcode `8991234567891` (uji: barcode
+  sementara dipasang di SKU-001 lalu dihapus lagi) dan menampilkan
+  "Barcode 8991234567891 sudah dipakai ASTOR mini."; saat mengedit barang yang
+  sama peringatan tidak muncul.
+- Layout: modal 360px = 331×708 (dalam viewport 740, video 255×340); 1024px =
+  550×707 (video 500×375); tanpa scroll horizontal.
+
 ## Yang belum diuji (butuh akun/data/perangkat nyata)
 
 - Isian form login dengan klik manual (kredensial sudah diverifikasi lewat
