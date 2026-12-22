@@ -12,6 +12,7 @@ import Halaman from './components/Halaman'
 import MenungguPersetujuan from './components/MenungguPersetujuan'
 import Ditolak from './components/Ditolak'
 import Toast from './components/Toast'
+import PitaOffline from './components/PitaOffline'
 import { useProduk } from './hooks/useProduk'
 import { useKeranjang } from './hooks/useKeranjang'
 import { useToast } from './hooks/useToast'
@@ -141,6 +142,7 @@ export default function App({ user }) {
         />
       </main>
       {toast && <Toast pesan={toast} />}
+      <PitaOffline />
     </div>
   )
 }
