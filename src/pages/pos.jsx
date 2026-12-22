@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useRef } from 'react'
-import { format, Foto } from '../ui'
+import { format, Foto, Modal } from '../ui'
 import {
   ShoppingBag,
   Search,
@@ -84,9 +84,10 @@ function ScanKamera({ close, onKode }) {
 }
 
 export default function POS({ products, cart, search, setSearch, addCart, changeQty, setCart, total, complete, notify }) {
-  const [paid, setPaid] = useState(50000),
+  const [paid, setPaid] = useState(''), // kosong sampai kasir mengetik
     [cat, setCat] = useState('Semua'),
-    [scanKamera, setScanKamera] = useState(false)
+    [scanKamera, setScanKamera] = useState(false),
+    [sheet, setSheet] = useState(false)
 
   // REV-007: scanner USB bertindak seperti keyboard (mengetik kode lalu Enter).
   const produkDariKode = kode => {
@@ -140,6 +141,38 @@ export default function POS({ products, cart, search, setSearch, addCart, change
     cats.forEach(c => list.push(c))
     return list
   }, [products])
+
+  const uang = Number(paid) || 0
+  const cukup = total > 0 && uang >= total
+
+  // Keranjang dikosongkan (atau transaksi selesai): uang diterima ikut kosong.
+  useEffect(() => {
+    if (!cart.length) {
+      setPaid('')
+      setSheet(false)
+    }
+  }, [cart.length])
+
+  const bayar = async () => {
+    if (!cart.length || uang < total) return
+    const berhasil = await complete(uang)
+    if (berhasil) {
+      setPaid('')
+      setSheet(false)
+    }
+  }
+
+  // F9 menyelesaikan pembayaran, sama seperti tombol "Bayar & simpan".
+  useEffect(() => {
+    const siap = cart.length > 0 && uang >= total
+    const onF9 = e => {
+      if (e.key !== 'F9') return
+      e.preventDefault()
+      if (siap) bayar()
+    }
+    window.addEventListener('keydown', onF9)
+    return () => window.removeEventListener('keydown', onF9)
+  })
 
   const list = products.filter(p => {
     const pCat = p.category || p.kategori
@@ -196,7 +229,7 @@ export default function POS({ products, cart, search, setSearch, addCart, change
           ))}
         </div>
       </div>
-      <div className="checkout">
+      <div className={'checkout' + (sheet ? ' buka' : '')}>
         <div className="checkout-head">
           <div>
             <h2>Pesanan baru</h2>
@@ -204,6 +237,9 @@ export default function POS({ products, cart, search, setSearch, addCart, change
           </div>
           <button onClick={() => setCart([])} className="clear">
             <Trash2 size={17} /> Kosongkan
+          </button>
+          <button className="sheet-x" onClick={() => setSheet(false)} aria-label="Tutup keranjang">
+            <X size={17} />
           </button>
         </div>
         <div className="cart">
@@ -256,19 +292,37 @@ export default function POS({ products, cart, search, setSearch, addCart, change
           <label>Uang diterima</label>
           <div className="cash">
             <span>Rp</span>
-            <input type="number" value={paid} onChange={e => setPaid(Number(e.target.value))} />
+            <input
+              type="number"
+              inputMode="numeric"
+              placeholder="0"
+              value={paid}
+              onChange={e => setPaid(e.target.value)}
+            />
           </div>
-          <div className="change">
-            <span>Kembalian</span>
-            <b>{format(Math.max(0, paid - total))}</b>
-          </div>
-          <button className="pay" disabled={!cart.length || paid < total} onClick={() => complete(paid)}>
+          {cukup && (
+            <div className="change">
+              <span>Kembalian</span>
+              <b>{format(uang - total)}</b>
+            </div>
+          )}
+          <button className="pay" disabled={!cukup} onClick={bayar}>
             Bayar & simpan <ChevronRight size={19} />
           </button>
           <p className="shortcut">
             Tekan <kbd>F9</kbd> untuk menyelesaikan pembayaran
           </p>
         </div>
+      </div>
+      {sheet && <div className="sheet-back" onClick={() => setSheet(false)} />}
+      <div className="cart-bar">
+        <div className="cart-bar-info">
+          <b>{cart.length} item</b>
+          <span>{format(total)}</span>
+        </div>
+        <button onClick={() => setSheet(true)}>
+          Lihat keranjang <ChevronRight size={16} />
+        </button>
       </div>
       {scanKamera && (
         <ScanKamera

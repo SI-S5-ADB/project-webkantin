@@ -350,13 +350,18 @@ export default function App({ user }) {
 
   const total = cart.reduce((s, x) => s + (x.sell ?? x.hargaJual ?? 0) * x.qty, 0)
 
+  // Mengembalikan true bila transaksi tersimpan (dipakai POS untuk reset form).
   const complete = async paid => {
-    if (!cart.length) return notify('Pilih barang terlebih dahulu')
+    if (!cart.length) {
+      notify('Pilih barang terlebih dahulu')
+      return false
+    }
     try {
       await simpanPenjualan(cart, paid)
     } catch (err) {
       console.error('Gagal menyimpan transaksi:', err)
-      return notify('Gagal menyimpan transaksi: ' + err.message)
+      notify('Gagal menyimpan transaksi: ' + err.message)
+      return false
     }
     setProducts(ps =>
       ps.map(p => {
@@ -369,6 +374,7 @@ export default function App({ user }) {
     )
     setCart([])
     notify('Transaksi berhasil disimpan dan stok diperbarui')
+    return true
   }
 
   const namaTampil = profilNama || user.email?.split('@')[0] || 'Pengguna'
