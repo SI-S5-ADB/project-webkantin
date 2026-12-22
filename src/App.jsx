@@ -7,6 +7,7 @@ import { db } from './db'
 import { getCategoryMeta } from './kategori'
 import { LABEL_PERAN, MENUNGGU, boleh, usePeran, useDaftarPengguna } from './peran'
 import { ringkasanStok, useBarangMasukMenunggu } from './notifikasi'
+import { kunciTanggal } from './laporan'
 import { simpanPenjualan } from './stokService'
 import { Modal } from './ui'
 import {
@@ -26,6 +27,7 @@ import {
   Check,
   Menu,
   X,
+  CalendarDays,
   UsersRound,
 } from 'lucide-react'
 
@@ -37,6 +39,8 @@ const Opname = lazy(() => import('./pages/opname'))
 const Expenses = lazy(() => import('./pages/expenses'))
 const Reports = lazy(() => import('./pages/reports'))
 const Pengguna = lazy(() => import('./pages/users'))
+// Kalender hanya dimuat saat tombol tanggal diklik.
+const DatePicker = lazy(() => import('./DatePicker'))
 
 const nav = [
   { id: 'dashboard', text: 'Dashboard', icon: LayoutDashboard },
@@ -248,7 +252,10 @@ export default function App({ user }) {
     [now, setNow] = useState(new Date()),
     [profilNama, setProfilNama] = useState(user?.displayName || ''),
     [editProfil, setEditProfil] = useState(false),
-    [drawer, setDrawer] = useState(false)
+    [drawer, setDrawer] = useState(false),
+    [tanggal, setTanggal] = useState(() => new Date()),
+    [pilihTanggal, setPilihTanggal] = useState(false),
+    [menuProfil, setMenuProfil] = useState(false)
 
   // Peran dari akun login (users/{uid}), bukan dropdown manual
   const peran = usePeran(user)
@@ -278,6 +285,23 @@ export default function App({ user }) {
   useEffect(() => {
     setDrawer(false)
   }, [view])
+
+  // Tanggal tampilan kembali ke hari ini setiap kali login/akun berganti.
+  useEffect(() => {
+    setTanggal(new Date())
+    setPilihTanggal(false)
+    setMenuProfil(false)
+  }, [user?.uid])
+
+  // Menu profil kecil: klik di luar menutup.
+  useEffect(() => {
+    if (!menuProfil) return
+    const tutup = e => {
+      if (!e.target.closest('.profil-wrap')) setMenuProfil(false)
+    }
+    document.addEventListener('mousedown', tutup)
+    return () => document.removeEventListener('mousedown', tutup)
+  }, [menuProfil])
 
   // Nama tampilan mengikuti akun yang login (sesi ditangani main.jsx)
   useEffect(() => {
@@ -401,6 +425,13 @@ export default function App({ user }) {
 
   const namaTampil = profilNama || user.email?.split('@')[0] || 'Pengguna'
 
+  // Tanggal header hanya memfilter tampilan (Dashboard). Kasir & penyimpanan
+  // transaksi tetap memakai serverTimestamp.
+  const bukanHariIni = kunciTanggal(tanggal) !== kunciTanggal(now)
+  const labelTanggal = tanggal.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })
+  const hariTanggal = tanggal.toLocaleDateString('id-ID', { weekday: 'long' })
+  const judulHalaman = nav.find(x => x.id === view)?.text || 'Dashboard'
+
   // Akun menunggu persetujuan: tidak ada menu sama sekali, hanya halaman tunggu.
   if (peran.loading) return <div style={{ padding: 24, color: '#666' }}>Memuat peran akun...</div>
   if (role === MENUNGGU) {
@@ -499,23 +530,42 @@ export default function App({ user }) {
             >
               <Menu />
             </button>
-            <img className="header-mark" src="/img/logo-biber.jpg" width="40" height="40" alt="Biber Food & Drink" />
+            <img className="header-mark" src="/img/logo-biber.jpg" width="36" height="36" alt="Biber Food & Drink" />
           </div>
           <div className="header-title">
-            <p className="crumb">
-              Biber Food & Drink <ChevronRight size={14} /> {nav.find(x => x.id === view)?.text}
-            </p>
-            <h1>
+            <p className="crumb">{judulHalaman}</p>
+            <h1 title={judulHalaman}>
               {view === 'dashboard'
-                ? <>{`${sapaan(now)}, ${namaTampil.split(' ')[0]}!`} <span className="wave">👋</span></>
-                : nav.find(x => x.id === view)?.text}
+                ? `${sapaan(now)}, ${namaTampil.split(' ')[0]}!`
+                : judulHalaman}
             </h1>
           </div>
           <div className="header-actions">
-            <button className="date">
-              {now.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}{' '}
-              <ChevronDown size={15} />
-            </button>
+            <div className="date-wrap">
+              <button
+                type="button"
+                className={'date' + (bukanHariIni ? ' ubah' : '')}
+                onClick={() => setPilihTanggal(v => !v)}
+                aria-haspopup="dialog"
+                aria-expanded={pilihTanggal}
+                title={`${hariTanggal}, ${labelTanggal}`}
+              >
+                <CalendarDays size={15} />
+                <span className="date-teks">{labelTanggal}</span>
+                {bukanHariIni && <span className="date-dot" aria-hidden="true" />}
+                {bukanHariIni && <span className="date-flag">Melihat data</span>}
+                <ChevronDown size={14} />
+              </button>
+              {pilihTanggal && (
+                <Suspense fallback={null}>
+                  <DatePicker
+                    nilai={tanggal}
+                    pilih={setTanggal}
+                    close={() => setPilihTanggal(false)}
+                  />
+                </Suspense>
+              )}
+            </div>
             <Lonceng
               role={role}
               products={products}
@@ -523,12 +573,45 @@ export default function App({ user }) {
               masuk={masuk}
               setView={setView}
             />
-            <button className="bell" title="Keluar dari akun" aria-label="Keluar" onClick={() => signOut(auth)}>
-              <LogOut size={20} />
-            </button>
-            <span className="role-badge" title="Peran mengikuti akun yang login">
-              {peran.loading ? 'Memuat peran...' : LABEL_PERAN[role]}
-            </span>
+            <div className="profil-wrap">
+              <button
+                type="button"
+                className="role-badge"
+                onClick={() => setMenuProfil(v => !v)}
+                aria-haspopup="menu"
+                aria-expanded={menuProfil}
+                title="Akun dan peran"
+              >
+                <span className="role-teks">{peran.loading ? 'Memuat peran...' : LABEL_PERAN[role]}</span>
+                <span className="role-initial" aria-hidden="true">{inisial(namaTampil)}</span>
+                <ChevronDown size={13} />
+              </button>
+              {menuProfil && (
+                <div className="profil-pop" role="menu">
+                  <b>{namaTampil}</b>
+                  <span>{LABEL_PERAN[role]}</span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMenuProfil(false)
+                      setEditProfil(true)
+                    }}
+                  >
+                    <Settings size={15} /> Pengaturan
+                  </button>
+                  <button
+                    type="button"
+                    className="keluar"
+                    onClick={() => {
+                      setMenuProfil(false)
+                      signOut(auth)
+                    }}
+                  >
+                    <LogOut size={15} /> Keluar
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
         </header>
         {loading && <div style={{ padding: '16px 28px', color: '#666', fontSize: 14 }}>Memuat data produk...</div>}
@@ -546,7 +629,7 @@ export default function App({ user }) {
           </section>
         )}
         <Suspense fallback={<div style={{ padding: 24, color: 'var(--muted)' }}>Memuat halaman...</div>}>
-        {view === 'dashboard' && boleh(role, 'dashboard') && <Dashboard products={products} setView={setView} />}
+        {view === 'dashboard' && boleh(role, 'dashboard') && <Dashboard products={products} setView={setView} tanggal={tanggal} />}
         {view === 'pos' && boleh(role, 'pos') && (
           <POS
             products={products}

@@ -11,17 +11,31 @@ import {
   ReceiptText,
 } from 'lucide-react'
 
-export default function Dashboard({ products, setView }) {
-  const dari = useMemo(() => awalPeriode('mingguan'), [])
+export default function Dashboard({ products, setView, tanggal }) {
+  // Tanggal terpilih dari header hanya menggeser jendela tampilan (7 hari
+  // hingga tanggal itu). Data disaring di klien supaya tidak perlu indeks baru.
+  const hari = tanggal || new Date()
+  const sampai = kunciTanggal(hari)
+  const dari = useMemo(() => awalPeriode('mingguan', hari), [sampai])
   const ring = useRingkasan(dari)
-  const terbaru = useTransaksiTerbaru(dari, 5)
+  const terbaru = useTransaksiTerbaru(dari, 20)
   const low = products.filter(p => (p.stock ?? p.stok ?? 0) <= (p.min ?? p.batasMinimal ?? 0))
 
-  const harian = useMemo(() => kelompokRingkasan(ring.data, 'mingguan', dari), [ring.data, dari])
+  const data = useMemo(() => ring.data.filter(d => d.tanggal <= sampai), [ring.data, sampai])
+  const harian = useMemo(() => kelompokRingkasan(data, 'mingguan', dari), [data, dari])
   const hariIni = harian[harian.length - 1] || { omzet: 0, laba: 0 }
   const kemarin = harian[harian.length - 2] || { omzet: 0, laba: 0 }
-  const dok = ring.data.find(d => d.tanggal === kunciTanggal(new Date())) || {}
-  const terlaris = useMemo(() => produkTerlaris(ring.data, 4), [ring.data])
+  const dok = data.find(d => d.tanggal === sampai) || {}
+  const terlaris = useMemo(() => produkTerlaris(data, 4), [data])
+  const trx = useMemo(
+    () => terbaru.data.filter(x => x.waktu && kunciTanggal(x.waktu) <= sampai),
+    [terbaru.data, sampai]
+  )
+
+  const lihatHariIni = sampai === kunciTanggal(new Date())
+  const labelHari = lihatHariIni
+    ? 'hari ini'
+    : hari.toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })
 
   const total7 = harian.reduce((s, h) => s + h.omzet, 0)
   const skala = Math.max(...harian.map(h => h.omzet), 0) || 300000
@@ -31,17 +45,17 @@ export default function Dashboard({ products, setView }) {
     <section className="content">
       {ring.error && <p style={{ color: 'var(--peringatan)' }}>Gagal memuat data laporan: {ring.error}</p>}
       <div className="stat-grid">
-        <Stat icon={<WalletCards />} label="Omzet hari ini" value={format(hariIni.omzet)} delta={dibanding(hariIni.omzet, kemarin.omzet)} />
+        <Stat icon={<WalletCards />} label={`Omzet ${labelHari}`} value={format(hariIni.omzet)} delta={dibanding(hariIni.omzet, kemarin.omzet)} />
         <Stat
           icon={<TrendingUp />}
-          label="Keuntungan hari ini"
+          label={`Keuntungan ${labelHari}`}
           value={format(hariIni.laba)}
           delta={dibanding(hariIni.laba, kemarin.laba)}
           tone="purple"
         />
         <Stat
           icon={<ReceiptText />}
-          label="Total transaksi"
+          label={`Transaksi ${labelHari}`}
           value={`${dok.transaksi || 0} transaksi`}
           delta={`${dok.item || 0} item terjual`}
           tone="blue"
@@ -59,7 +73,7 @@ export default function Dashboard({ products, setView }) {
           <div className="card-head">
             <div>
               <h3>Ringkasan penjualan</h3>
-              <p>Performa penjualan 7 hari terakhir</p>
+              <p>{lihatHariIni ? 'Performa penjualan 7 hari terakhir' : `7 hari hingga ${labelHari}`}</p>
             </div>
             <button>
               Minggu ini <ChevronDown size={15} />
@@ -142,9 +156,9 @@ export default function Dashboard({ products, setView }) {
           ))}
         </div>
         <div className="card activity">
-          <h3>Aktivitas terbaru</h3>
-          {terbaru.data.length === 0 && <p style={{ color: 'var(--muted)' }}>Belum ada aktivitas</p>}
-          {terbaru.data.slice(0, 3).map(t => (
+          <h3>Aktivitas {lihatHariIni ? 'terbaru' : `hingga ${labelHari}`}</h3>
+          {trx.length === 0 && <p style={{ color: 'var(--muted)' }}>Belum ada aktivitas</p>}
+          {trx.slice(0, 3).map(t => (
             <div className="activity-row" key={t.id}>
               <div className="activity-icon i0">✓</div>
               <div>
