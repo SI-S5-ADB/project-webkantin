@@ -15,8 +15,18 @@ import {
 // Kamera (dan pustaka pemindainya) baru dimuat saat tombol Scan barcode diklik.
 const ScanKamera = lazy(() => import('../ScanKamera'))
 
+// Sama dengan labelMetode di laporanSusun, tapi ditulis lokal supaya halaman
+// kasir tidak ikut menarik modul Firestore laporan.
+const METODE = [
+  { id: 'tunai', label: 'Tunai' },
+  { id: 'qris', label: 'QRIS' },
+  { id: 'transfer', label: 'Transfer' },
+  { id: 'kartu', label: 'Kartu' },
+]
+
 export default function POS({ products, cart, search, setSearch, addCart, changeQty, setCart, total, complete, notify }) {
   const [paid, setPaid] = useState(''), // kosong sampai kasir mengetik
+    [metode, setMetode] = useState('tunai'),
     [cat, setCat] = useState('Semua'),
     [scanKamera, setScanKamera] = useState(false),
     [sheet, setSheet] = useState(false),
@@ -86,7 +96,9 @@ export default function POS({ products, cart, search, setSearch, addCart, change
   }, [products])
 
   const uang = Number(paid) || 0
-  const cukup = total > 0 && uang >= total
+  const tunai = metode === 'tunai'
+  // Non-tunai dibayar pas (QRIS/transfer/kartu): tidak perlu uang diterima.
+  const cukup = total > 0 && (tunai ? uang >= total : true)
 
   // Keranjang dikosongkan (atau transaksi selesai): uang diterima ikut kosong.
   useEffect(() => {
@@ -97,8 +109,8 @@ export default function POS({ products, cart, search, setSearch, addCart, change
   }, [cart.length])
 
   const bayar = async () => {
-    if (!cart.length || uang < total) return
-    const berhasil = await complete(uang)
+    if (!cart.length || !cukup) return
+    const berhasil = await complete(tunai ? uang : total, metode)
     if (berhasil) {
       setPaid('')
       setSheet(false)
@@ -107,7 +119,7 @@ export default function POS({ products, cart, search, setSearch, addCart, change
 
   // F9 menyelesaikan pembayaran, sama seperti tombol "Bayar & simpan".
   useEffect(() => {
-    const siap = cart.length > 0 && uang >= total
+    const siap = cart.length > 0 && cukup
     const onF9 = e => {
       if (e.key !== 'F9') return
       e.preventDefault()
@@ -201,7 +213,7 @@ export default function POS({ products, cart, search, setSearch, addCart, change
         <div className="checkout-head">
           <div>
             <h2>Pesanan baru</h2>
-            <p>#{String(87).padStart(4, '0')} · Hari ini</p>
+            <p>Hari ini</p>
           </div>
           <button onClick={() => setCart([])} className="clear">
             <Trash2 size={17} /> Kosongkan
@@ -257,22 +269,45 @@ export default function POS({ products, cart, search, setSearch, addCart, change
             <span>Total bayar</span>
             <b>{format(total)}</b>
           </div>
-          <label>Uang diterima</label>
-          <div className="cash">
-            <span>Rp</span>
-            <input
-              type="number"
-              inputMode="numeric"
-              placeholder="0"
-              value={paid}
-              onChange={e => setPaid(e.target.value)}
-            />
+          <span className="payment-label">Metode bayar</span>
+          <div className="metode" role="group" aria-label="Metode bayar">
+            {METODE.map(m => (
+              <button
+                type="button"
+                key={m.id}
+                className={metode === m.id ? 'selected' : ''}
+                aria-pressed={metode === m.id}
+                onClick={() => setMetode(m.id)}
+              >
+                {m.label}
+              </button>
+            ))}
           </div>
-          {cukup && (
-            <div className="change">
-              <span>Kembalian</span>
-              <b>{format(uang - total)}</b>
-            </div>
+          {tunai ? (
+            <>
+              <label htmlFor="uang-diterima">Uang diterima</label>
+              <div className="cash">
+                <span>Rp</span>
+                <input
+                  id="uang-diterima"
+                  type="number"
+                  inputMode="numeric"
+                  placeholder="0"
+                  value={paid}
+                  onChange={e => setPaid(e.target.value)}
+                />
+              </div>
+              {cukup && (
+                <div className="change">
+                  <span>Kembalian</span>
+                  <b>{format(uang - total)}</b>
+                </div>
+              )}
+            </>
+          ) : (
+            <p className="bayar-pas">
+              Dibayar pas lewat {METODE.find(m => m.id === metode)?.label} — tidak ada kembalian.
+            </p>
           )}
           <button className="pay" disabled={!cukup} onClick={bayar}>
             Bayar & simpan <ChevronRight size={19} />

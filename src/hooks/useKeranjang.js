@@ -32,13 +32,13 @@ export function useKeranjang({ setProducts, notify }) {
   const total = useMemo(() => cart.reduce((s, x) => s + (x.sell ?? x.hargaJual ?? 0) * x.qty, 0), [cart])
 
   // Mengembalikan true bila transaksi tersimpan (dipakai POS untuk reset form).
-  const complete = useCallback(async paid => {
+  const complete = useCallback(async (paid, metode = 'tunai') => {
     if (!cart.length) {
       notify('Pilih barang terlebih dahulu')
       return false
     }
     try {
-      await simpanPenjualan(cart, paid)
+      await simpanPenjualan(cart, paid, metode)
     } catch (err) {
       console.error('Gagal menyimpan transaksi:', err)
       notify('Gagal menyimpan transaksi: ' + err.message)

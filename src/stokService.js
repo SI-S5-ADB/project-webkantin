@@ -29,8 +29,14 @@ async function tulis(fn) {
 }
 
 // Penjualan: cek stok cukup, simpan transaksi, kurangi stok (semua berhasil atau semua gagal)
-export async function simpanPenjualan(keranjang, bayar) {
+// Metode bayar disimpan apa adanya supaya laporan bisa memisahkan tunai/QRIS/transfer/kartu.
+export const METODE_BAYAR = ['tunai', 'qris', 'transfer', 'kartu']
+
+export async function simpanPenjualan(keranjang, bayar, metode = 'tunai') {
+  const caraBayar = METODE_BAYAR.includes(metode) ? metode : 'tunai'
   const total = keranjang.reduce((s, i) => s + (i.sell ?? i.hargaJual ?? 0) * i.qty, 0)
+  // Non-tunai dibayar pas: uang diterima = total, kembalian 0.
+  const diterima = caraBayar === 'tunai' ? Number(bayar) || 0 : total
   const trxRef = doc(collection(db, 'transaksi'))
   const refs = keranjang.map(i => doc(db, 'barang', i.id))
 
@@ -58,11 +64,11 @@ export async function simpanPenjualan(keranjang, bayar) {
 
     tx.set(trxRef, {
       waktu: serverTimestamp(),
-      metode: 'tunai',
+      metode: caraBayar,
       kasir: getAuth().currentUser?.email || '',
       total,
-      bayar,
-      kembalian: bayar - total,
+      bayar: diterima,
+      kembalian: diterima - total,
       items: keranjang.map(i => ({
         kode: i.id,
         nama: i.name || i.nama || '',
