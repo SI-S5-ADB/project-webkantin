@@ -19,3 +19,13 @@
 .notif-item span{display:grid;gap:2px;min-width:0}
 .notif-item b{font-size:12px}
 .notif-item small{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* HP (< 640px): panel lonceng jadi lembar selebar viewport di bawah header.
+   Header di breakpoint ini tingginya 76px (lihat @media(max-width:700px)),
+   jadi top = 76 + 8. Teks item wrap (bukan ellipsis) dan area klik >= 44px. */
+@media(max-width:639.98px){
+  .notif-panel{position:fixed;left:12px;right:12px;top:84px;width:auto;max-width:none;max-height:70vh;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain}
+  .notif-item{min-height:44px;padding:12px 14px;align-items:flex-start}
+  .notif-item b{white-space:normal}
+  .notif-item small{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.4}
+}
