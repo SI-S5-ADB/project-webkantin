@@ -359,8 +359,9 @@ header h1{font-size:18px;font-weight:600;letter-spacing:-.3px;white-space:nowrap
   .cetak-outlet{font-size:13px}
   .cetak-tabel{font-size:10.5px}
   .cetak-tabel th,.cetak-tabel td{padding:4px 5px}
-  .cetak-tabel-lebar{font-size:9.5px}
-  .cetak-tabel-lebar th,.cetak-tabel-lebar td{padding:3px 4px}
+  .cetak-tabel-lebar{font-size:9px;table-layout:fixed}
+  .cetak-tabel-lebar th,.cetak-tabel-lebar td{padding:2px 3px;white-space:normal;overflow-wrap:anywhere}
+  .cetak-tabel-lebar th{font-size:8.5px}
 }
 
 @page{size:A4 portrait;margin:12mm}
