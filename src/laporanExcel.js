@@ -25,7 +25,7 @@ function sheetRingkasan(lap) {
     const uang = /omzet|bersih|kotor|diskon|modal|operasional/i.test(r.label) && r.label !== 'Total transaksi' && r.label !== 'Total item terjual'
     baris.push([
       sel(r.label, r.tebal ? GAYA.total : GAYA.sel),
-      sel(r.angka, r.tebal ? GAYA.totalUang : uang ? GAYA.uang : GAYA.sel),
+      sel(r.potongan ? -r.angka : r.angka, r.tebal ? GAYA.totalUang : uang ? GAYA.uang : GAYA.sel),
       r.catatan || '',
     ])
   }

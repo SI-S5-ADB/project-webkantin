@@ -130,7 +130,8 @@ export function susunLaporan({
   const labaBersih = labaKotor - operasional
   const status = labaBersih > 0 ? 'UNTUNG' : labaBersih < 0 ? 'RUGI' : 'IMPAS'
 
-  // A. Ringkasan keuangan
+  // A. Ringkasan keuangan. `potongan` = komponen pengurang (ditampilkan dengan
+  // tanda minus), `nada` = warna nominal laba bersih sesuai status.
   const keuangan = [
     { label: 'Total transaksi', nilai: `${angka(total.transaksi)} transaksi`, angka: total.transaksi },
     { label: 'Total item terjual', nilai: `${angka(total.item)} item`, angka: total.item },
@@ -141,6 +142,7 @@ export function susunLaporan({
       label: 'Modal barang (HPP)',
       nilai: rp(total.hpp),
       angka: total.hpp,
+      potongan: true,
       catatan: `${pers(total.hpp, omzet)} dari omzet`,
     },
     {
@@ -149,8 +151,14 @@ export function susunLaporan({
       angka: labaKotor,
       catatan: `margin ${pers(labaKotor, bersihPenjualan)}`,
     },
-    { label: 'Biaya operasional', nilai: rp(operasional), angka: operasional },
-    { label: 'Laba bersih', nilai: rp(labaBersih), angka: labaBersih, tebal: true },
+    { label: 'Biaya operasional', nilai: rp(operasional), angka: operasional, potongan: true },
+    {
+      label: 'Laba bersih',
+      nilai: rp(labaBersih),
+      angka: labaBersih,
+      tebal: true,
+      nada: labaBersih > 0 ? 'untung' : labaBersih < 0 ? 'rugi' : 'impas',
+    },
   ]
 
   // B. Metode pembayaran
