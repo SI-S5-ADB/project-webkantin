@@ -69,6 +69,7 @@ src/
   DatePicker.jsx  kalender popup untuk tombol tanggal di header (dimuat lazy)
   suara.js        bunyi notifikasi (autoplay-safe, batas 30 detik, simpan bisu)
   public/sound/   notif.wav (15,9 KB) dipakai src/suara.js
+  public/img/produk/thumb/  thumbnail WebP 200px untuk daftar (scripts/buat-thumb.py)
   Login.jsx       form masuk, daftar akun, dan lupa kata sandi
   stokService.js  semua penulisan Firestore lewat tulis() (cek internet,
                   transaksi, kunci anti klik ganda)

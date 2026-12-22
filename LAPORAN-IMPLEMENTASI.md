@@ -799,6 +799,73 @@ Bukti uji (build lokal `index-*.js` + produksi `index-DZ6O9z2l.js`, sesi admin,
 - Data uji dikembalikan: semua 136 barang stok 0 (kondisi awal), dokumen akun
   uji dihapus.
 
+## Performa daftar barang & aset (22 Des 2026)
+
+**1. Daftar bertahap (Kasir & Data Barang).** 24 kartu/baris pertama dirender,
+sisanya ditambah lewat tombol **"Muat lebih banyak (N lagi)"** atau otomatis saat
+ujung daftar terlihat (`IntersectionObserver`, `rootMargin: 240px`). Pencarian &
+chip kategori tetap menyaring seluruh data, lalu hasilnya dipotong untuk render.
+Filter berubah → kembali ke 24 pertama.
+
+**2. Memo.** `components/KartuBarang.jsx` (katalog Kasir) dan baris
+`BarisBarang` di `components/ProductTable.jsx` dibungkus `React.memo`; prop
+distabilkan lewat `useCallback` (`addCart`, `changeQty`, `complete` di
+`hooks/useKeranjang`, `notify` di `hooks/useToast`, `bukaEdit`/`bukaTambah` di
+`hooks/useProdukForm`) dan `useMemo` (daftar tersaring, total). Mengetik di
+pencarian tidak lagi membuat ulang 136 kartu.
+
+**3. Gambar.** Semua `Foto` di daftar memakai thumbnail 200px di
+`public/img/produk/thumb/<KODE>.webp` (120 file, rata-rata 4 KB, **maks 10,5 KB**,
+total 476 KB; sebelumnya 1.874 KB). `loading="lazy"`, `decoding="async"`,
+`width`/`height` 200. Gambar asli tetap ada di `public/img/produk/` dan dipakai
+bila komponen meminta `asli` (tampilan besar). Skrip konversi satu kali:
+`scripts/buat-thumb.py` (Pillow, turunkan kualitas sampai ≤15 KB).
+
+**4. Google.** Preload `import('firebase/auth')` saat modul dimuat dihapus;
+`GoogleAuthProvider` + `signInWithPopup/Redirect` baru diambil di handler klik
+(`await import('firebase/auth')` — modul sudah ada untuk form email sehingga
+selesai seketika, popup tetap dianggap tindakan pengguna).
+
+**5. Cache (firebase.json).** `/assets/**` dan `/img/**` (termasuk thumb)
+`public, max-age=31536000, immutable`; `/` + `/index.html` + `/sw.js`
+`no-cache`; `/fonts/**` immutable. Aturan lama `**/*.@(jpg|…)` 7 hari dihapus.
+
+**6. Impor tak terpakai.** `LABEL_PERAN` (App), `persen` + `ArrowUpRight`
+(dashboard) dihapus. Firestore/Auth sudah memakai impor modular (`collection`,
+`onSnapshot`, `query`, `doc`, `serverTimestamp`, dst.), tidak ada `import * as`.
+`firestore.rules` tidak diubah.
+
+**Ukuran & permintaan**
+
+| | Sebelum | Sesudah |
+|---|---|---|
+| Bundle JS (dist) | 1.395 KB / 25 chunk | 1.396 KB / 25 chunk |
+| CSS | 30 KB | 30 KB |
+| Chunk App | 35,0 KB | 35,2 KB |
+| Kasir: kartu dirender | 136 | 24 (→48/72 saat scroll) |
+| Kasir: node DOM | 1.186 | 404 |
+| Kasir: gambar produk | 21 file, 340 KB | 21 thumb, 91 KB |
+| Kasir: transfer halaman | 847 KB | 602 KB |
+| Data Barang: baris | 136 | 24 (→48 saat "Muat lebih banyak") |
+| Data Barang: node DOM | 3.176 | 714 |
+| Login: permintaan / byte | 12 / 495 KB | 18 / 631 KB* |
+| Login Lighthouse mobile (produksi) | 75 (TBT 930 ms, SI 4,6 s)** | **93** (FCP 1,6 s, LCP 1,9 s, TBT 290 ms, SI 2,2 s, 18 permintaan, 323 KiB) |
+
+\* Enam permintaan/133 KB tambahan berasal dari iframe redirect Firebase Auth
+(`__/auth/iframe` + gapi) yang dijalankan `getRedirectResult` saat idle — sudah
+begitu sejak sebelumnya, hanya kadang jatuh di luar jendela ukur Lighthouse.
+\** Angka dari pengguna (produksi, sebelum perubahan).
+
+Bundle tidak bertambah karena perubahan ini hanya memotong pekerjaan runtime:
+Vite sudah memecah firebase (app/auth/firestore), React, dan pustaka scan per
+chunk; sisa isi `firebase-firestore` adalah fungsi modular yang memang dipakai.
+
+Bukti uji: Kasir 24 kartu (DOM 404), "Muat lebih banyak (112 lagi)" → 48 → 72
+(dan otomatis saat scroll di HP & katalog desktop); pencarian "INDOMIE rendang"
+(barang ke-130) menemukan 1 kartu; Data Barang 24 baris → 48 lewat tombol;
+klik kartu tetap menambah keranjang (toast "Stok barang sudah habis" saat stok 0);
+modal edit tetap terisi; 0 error konsol.
+
 ## Yang belum diuji (butuh akun/data/perangkat nyata)
 
 - Isian form login dengan klik manual (kredensial sudah diverifikasi lewat
