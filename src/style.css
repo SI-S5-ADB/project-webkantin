@@ -104,3 +104,4 @@
 .barcode-row input{flex:1;min-width:0;display:block;border:1px solid var(--line);border-radius:7px;padding:9px;background:#fff}
 .barcode-row .ghost{white-space:nowrap;display:flex;align-items:center;gap:5px}
 .barcode-warning{display:block;margin-top:6px;font-size:11px;color:var(--peringatan);background:var(--peringatan-bg);border-radius:8px;padding:7px 10px}
+.scan-back{z-index:70}

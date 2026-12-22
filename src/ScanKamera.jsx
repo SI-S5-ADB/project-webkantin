@@ -194,7 +194,7 @@ export default function ScanKamera({
   }
 
   return (
-    <Modal title={judul} close={close}>
+    <Modal title={judul} close={close} className="scan-back">
       <div className="scan-body">
         <div className="scan-video">
           <video ref={video} playsInline muted />

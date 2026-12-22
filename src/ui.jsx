@@ -32,9 +32,9 @@ export function Foto({ id, icon, nama }) {
   )
 }
 
-export function Modal({ title, close, children }) {
+export function Modal({ title, close, children, className = '' }) {
   return (
-    <div className="modal-back">
+    <div className={'modal-back' + (className ? ' ' + className : '')}>
       <div className="modal">
         <button className="modal-x" onClick={close}>
           <X />
