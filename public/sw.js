@@ -2,8 +2,19 @@
 // - Navigasi: jaringan dulu (supaya versi terbaru menang), fallback ke cache.
 // - Aset ber-hash (/assets/**), font, dan gambar: cache dulu.
 // Versi cache dinaikkan setiap kali strategi berubah agar cache lama dibuang.
-const VERSI = 'biber-v1'
+const VERSI = 'biber-v2'
 const SHELL = ['/', '/index.html', '/manifest.webmanifest', '/img/logo-biber.jpg', '/img/icon-192.png']
+
+// Hanya respons utuh yang boleh masuk cache. Respons 206 (Range request, dipakai
+// pemutar audio/font di sebagian browser) dan respons opaque/redirect tidak bisa
+// di-cache dan akan melempar TypeError.
+const bisaDiCache = res => res && res.status === 200 && res.type !== 'opaque'
+
+const simpan = (kunci, res) => {
+  if (!bisaDiCache(res)) return
+  const salinan = res.clone()
+  caches.open(VERSI).then(c => c.put(kunci, salinan)).catch(() => {})
+}
 
 self.addEventListener('install', e => {
   e.waitUntil(
@@ -35,8 +46,7 @@ self.addEventListener('fetch', e => {
     e.respondWith(
       fetch(req)
         .then(res => {
-          const salinan = res.clone()
-          caches.open(VERSI).then(c => c.put('/index.html', salinan))
+          simpan('/index.html', res)
           return res
         })
         .catch(() => caches.match('/index.html'))
@@ -47,14 +57,15 @@ self.addEventListener('fetch', e => {
   const asetTetap = /^\/(assets|fonts|img|sound)\//.test(url.pathname)
   if (!asetTetap) return
 
+  // Permintaan sebagian (Range) tetap dilayani jaringan, tidak disentuh cache:
+  // menyimpan 206 ditolak Cache API dan memunculkan error di console.
+  if (req.headers.has('range')) return
+
   e.respondWith(
     caches.match(req).then(hit => {
       if (hit) return hit
       return fetch(req).then(res => {
-        if (res.ok) {
-          const salinan = res.clone()
-          caches.open(VERSI).then(c => c.put(req, salinan))
-        }
+        simpan(req, res)
         return res
       })
     })
