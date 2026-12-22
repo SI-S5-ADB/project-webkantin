@@ -1,7 +1,9 @@
 // Tab AKUN (semua peran): edit profil, ganti kata sandi, dan suara notifikasi.
 import { useState } from 'react'
 import { updateProfile, EmailAuthProvider, reauthenticateWithCredential, updatePassword } from 'firebase/auth'
+import { doc, updateDoc } from 'firebase/firestore'
 import { auth } from '../../firebase'
+import { db } from '../../db'
 import { Volume2, VolumeX } from 'lucide-react'
 
 export default function AkunTab({ user, namaAwal, onSaved, notify, suara }) {
@@ -18,6 +20,9 @@ export default function AkunTab({ user, namaAwal, onSaved, notify, suara }) {
   const akunGoogle = (user.providerData || []).some(p => p.providerId === 'google.com')
   const punyaSandi = (user.providerData || []).some(p => p.providerId === 'password')
 
+  // Nama tampilan disimpan di dua tempat: Auth (dipakai header/sapaan) dan
+  // users/{uid}.nama (dipakai menu Pengguna). Kalau penulisan Firestore gagal,
+  // nama di Auth sudah berubah — beri tahu jelas, jangan diam.
   const simpanNama = async e => {
     e.preventDefault()
     const bersih = nama.trim()
@@ -27,11 +32,24 @@ export default function AkunTab({ user, namaAwal, onSaved, notify, suara }) {
     setSavingNama(true)
     try {
       await updateProfile(auth.currentUser, { displayName: bersih })
-      onSaved(bersih)
-      notify('Nama tampilan tersimpan')
     } catch (err) {
       console.error('Gagal menyimpan profil:', err)
       notify('Gagal menyimpan profil: ' + err.message)
+      setSavingNama(false)
+      return
+    }
+    onSaved(bersih)
+    try {
+      if (!db) throw new Error('Firestore belum terkonfigurasi')
+      await updateDoc(doc(db, 'users', user.uid), { nama: bersih })
+      notify('Nama tampilan tersimpan')
+    } catch (err) {
+      console.error('Gagal menyimpan nama ke daftar pengguna:', err)
+      notify(
+        'Nama tampilan berubah, tetapi gagal disimpan ke daftar Pengguna: ' +
+          (err.code || err.message) +
+          '. Coba simpan lagi setelah koneksi pulih.'
+      )
     }
     setSavingNama(false)
   }

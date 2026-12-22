@@ -1153,6 +1153,24 @@ Catatan: karena syaratnya "uid == uid", akun **menunggu** juga bisa mengubah
 `nama`-nya sendiri (200) — masih tidak bisa membaca/menulis koleksi lain. Kalau
 ingin dibatasi hanya untuk staf, tinggal tambahkan `staf() &&` di cabang itu.
 
+### Langkah 1f: nama tampilan tersinkron (22 Des 2026)
+
+- Rules: cabang "ubah nama sendiri" sekarang mensyaratkan **staf()**, jadi akun
+  "menunggu" tidak bisa menulis apa pun (sebelumnya bisa mengubah `nama`
+  sendiri). Blok admin untuk `role` tidak berubah.
+- `components/pengaturan/AkunTab.jsx`: setelah `updateProfile` (Auth) berhasil,
+  nama juga ditulis ke `users/{uid}.nama` lewat `updateDoc`. Bila penulisan
+  Firestore gagal, muncul pesan jelas —
+  "Nama tampilan berubah, tetapi gagal disimpan ke daftar Pengguna: <kode>.
+  Coba simpan lagi setelah koneksi pulih." — bukan diam.
+- Tes: 98 → **99/99**, tambah `menunggu ubah nama sendiri` DENY.
+- Bukti produksi: rules live → kasir ubah nama sendiri **200**, menunggu ubah
+  nama sendiri **403**, kasir ubah role sendiri 403, kasir ubah nama akun lain
+  403. UI: kasir ganti nama ke "Kasir Uji Coba" → Auth `displayName` dan
+  `users/<uid>.nama` sama-sama berubah, dan menu **Pengguna** milik admin
+  langsung menampilkan "Kasir Uji Coba" (listener onSnapshot). Data uji
+  dikembalikan ke "Kasir".
+
 ## Yang belum diuji (butuh akun/data/perangkat nyata)
 
 - Isian form login dengan klik manual (kredensial sudah diverifikasi lewat
