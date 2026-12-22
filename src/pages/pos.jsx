@@ -1,5 +1,5 @@
-import { useState, useEffect, useMemo, useRef } from 'react'
-import { format, Foto, Modal } from '../ui'
+import { lazy, Suspense, useState, useEffect, useMemo, useRef } from 'react'
+import { format, Foto } from '../ui'
 import {
   ShoppingBag,
   Search,
@@ -11,77 +11,8 @@ import {
   ScanLine,
 } from 'lucide-react'
 
-// REV-008: pemindaian lewat kamera untuk barcode 1D (EAN-13, Code 128, dll)
-// maupun 2D (QR). API BarcodeDetector hanya tersedia di sebagian browser
-// (Chrome/Edge/Android). Scanner USB tetap bekerja tanpa modal ini.
-function ScanKamera({ close, onKode }) {
-  const video = useRef(null)
-  const [pesan, setPesan] = useState('Menyiapkan kamera...')
-  const [format, setFormat] = useState([])
-
-  useEffect(() => {
-    let stream = null
-    let timer = null
-    let selesai = false
-
-    ;(async () => {
-      if (!('BarcodeDetector' in window)) {
-        setPesan('Browser ini belum mendukung pemindaian kamera. Pakai Chrome/Edge terbaru atau scanner USB.')
-        return
-      }
-      try {
-        setFormat(await window.BarcodeDetector.getSupportedFormats())
-      } catch {
-        setFormat([])
-      }
-      try {
-        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } })
-      } catch (err) {
-        setPesan('Kamera tidak dapat diakses: ' + err.message)
-        return
-      }
-      video.current.srcObject = stream
-      await video.current.play().catch(() => {})
-      setPesan('Arahkan kamera ke barcode atau QR...')
-      const det = new window.BarcodeDetector()
-      timer = setInterval(async () => {
-        if (selesai || !video.current) return
-        try {
-          const hasil = await det.detect(video.current)
-          if (hasil.length) {
-            selesai = true
-            setPesan(`Terbaca ${hasil[0].format}: ${hasil[0].rawValue}`)
-            onKode(hasil[0].rawValue)
-          }
-        } catch {
-          // frame belum siap: coba lagi pada interval berikutnya
-        }
-      }, 400)
-    })()
-
-    return () => {
-      selesai = true
-      clearInterval(timer)
-      if (stream) stream.getTracks().forEach(t => t.stop())
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
-
-  return (
-    <Modal title="Scan barcode / QR dengan kamera" close={close}>
-      <div style={{ position: 'relative', borderRadius: 12, overflow: 'hidden', background: '#111', minHeight: 190 }}>
-        <video ref={video} playsInline muted style={{ width: '100%', display: 'block' }} />
-      </div>
-      <p style={{ margin: '12px 0 0', fontSize: 13 }}>{pesan}</p>
-      {format.length > 0 && (
-        <p className="modal-note">Format yang didukung perangkat ini: {format.join(', ')}</p>
-      )}
-      <p className="modal-note">
-        Barcode 2D hanya terbaca bila kamera/scanner mendukungnya (scanner USB 1D tidak bisa membaca QR).
-      </p>
-    </Modal>
-  )
-}
+// Kamera (dan pustaka pemindainya) baru dimuat saat tombol Scan barcode diklik.
+const ScanKamera = lazy(() => import('../ScanKamera'))
 
 export default function POS({ products, cart, search, setSearch, addCart, changeQty, setCart, total, complete, notify }) {
   const [paid, setPaid] = useState(''), // kosong sampai kasir mengetik
@@ -102,9 +33,13 @@ export default function POS({ products, cart, search, setSearch, addCart, change
 
   const pindai = kode => {
     const p = produkDariKode(kode)
-    if (!p) return notify(`Barcode ${kode} tidak dikenali`)
+    if (!p) {
+      notify(`Barcode ${kode} tidak dikenali`)
+      return false
+    }
     addCart(p)
     notify(`${p.name || p.nama} masuk keranjang`)
+    return true
   }
 
   // Tangkap ketikan scanner tanpa merebut kolom yang sedang fokus
@@ -325,13 +260,9 @@ export default function POS({ products, cart, search, setSearch, addCart, change
         </button>
       </div>
       {scanKamera && (
-        <ScanKamera
-          close={() => setScanKamera(false)}
-          onKode={kode => {
-            pindai(kode)
-            setScanKamera(false)
-          }}
-        />
+        <Suspense fallback={<div className="scan-loading">Menyiapkan kamera...</div>}>
+          <ScanKamera close={() => setScanKamera(false)} onKode={pindai} />
+        </Suspense>
       )}
     </section>
   )

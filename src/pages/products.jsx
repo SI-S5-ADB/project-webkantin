@@ -1,5 +1,4 @@
-import { useState } from 'react'
-import { query } from 'firebase/firestore'
+import { lazy, Suspense, useState } from 'react'
 import { getCategoryMeta, useKategori, validasiKategori } from '../kategori'
 import { simpanBarangBaru, simpanEditBarang, simpanKategoriBaru } from '../stokService'
 import { format, Foto, Modal } from '../ui'
@@ -7,7 +6,11 @@ import {
   Search,
   Plus,
   Pencil,
+  ScanLine,
 } from 'lucide-react'
+
+// Kamera (dan pustaka pemindainya) baru dimuat saat tombol scan diklik.
+const ScanKamera = lazy(() => import('../ScanKamera'))
 
 export default function Products({ products, setProducts, notify }) {
   const kategori = useKategori()
@@ -16,6 +19,7 @@ export default function Products({ products, setProducts, notify }) {
   const [edit, setEdit] = useState(null)
   const [duplikat, setDuplikat] = useState(null)
   const [kategoriBaru, setKategoriBaru] = useState('')
+  const [scan, setScan] = useState(false)
   const [form, setForm] = useState({
     name: '',
     category: 'Makanan',
@@ -74,6 +78,11 @@ export default function Products({ products, setProducts, notify }) {
     setKategoriBaru('')
     notify(`Kategori ${nama} ditambahkan`)
   }
+
+  // Barcode yang sudah dipakai barang lain: tampilkan peringatan di form.
+  const kodeBaru = form.barcode.trim()
+  const kembarBarcode =
+    kodeBaru && products.find(p => (p.barcode || '').trim() === kodeBaru && (!edit || p.id !== edit.id))
 
   const save = async () => {
     const nama = form.name.trim()
@@ -220,6 +229,19 @@ export default function Products({ products, setProducts, notify }) {
           </tbody>
         </table>
       </div>
+      {scan && (
+        <Suspense fallback={<div className="scan-loading">Menyiapkan kamera...</div>}>
+          <ScanKamera
+            judul="Scan barcode barang"
+            tutupSetelah
+            close={() => setScan(false)}
+            onKode={kode => {
+              setForm(f => ({ ...f, barcode: kode }))
+              return true
+            }}
+          />
+        </Suspense>
+      )}
       {show && (
         <Modal title={edit ? 'Edit data barang' : 'Tambah data barang'} close={tutup}>
           <div className="form-grid">
@@ -230,7 +252,6 @@ export default function Products({ products, setProducts, notify }) {
               ...(edit ? [] : [['stock', 'Stok awal']]),
               ['min', 'Batas minimum'],
               ['unit', 'Satuan'],
-              ['barcode', 'Barcode (opsional)'],
             ].map(([key, label]) => (
               <label key={key}>
                 {label}
@@ -241,6 +262,30 @@ export default function Products({ products, setProducts, notify }) {
                 />
               </label>
             ))}
+            <label className="barcode-field">
+              Barcode (opsional)
+              <div className="barcode-row">
+                <input
+                  type="text"
+                  value={form.barcode}
+                  onChange={e => setForm({ ...form, barcode: e.target.value })}
+                  placeholder="Ketik atau scan"
+                />
+                <button
+                  type="button"
+                  className="ghost"
+                  title="Scan barcode dengan kamera"
+                  onClick={() => setScan(true)}
+                >
+                  <ScanLine size={15} /> Scan
+                </button>
+              </div>
+              {kembarBarcode && (
+                <span className="barcode-warning">
+                  Barcode {kodeBaru} sudah dipakai <b>{kembarBarcode.name || kembarBarcode.nama}</b>.
+                </span>
+              )}
+            </label>
             <label>
               Jenis barang
               <select value={form.category} onChange={e => setForm({ ...form, category: e.target.value })}>

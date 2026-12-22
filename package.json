@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@vitejs/plugin-react": "latest",
+    "@zxing/browser": "^0.2.1",
     "firebase": "^13.2.0",
     "lucide-react": "latest",
     "react": "latest",
