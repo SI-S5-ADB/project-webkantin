@@ -280,6 +280,7 @@ uji('kasir ubah nama sendiri', 'ALLOW', 'kasir', 'update', f('users/uid-kasir'),
 uji('kasir ubah peran sendiri', 'DENY', 'kasir', 'update', f('users/uid-kasir'), { role: 'admin' }, USERS_KASIR)
 uji('kasir ubah nama akun lain', 'DENY', 'kasir', 'update', f('users/uid-menunggu'), { nama: 'Nama Baru' }, USERS_MENUNGGU)
 uji('kasir ubah nama sendiri jadi kosong', 'DENY', 'kasir', 'update', f('users/uid-kasir'), { nama: '' }, USERS_KASIR)
+uji('menunggu ubah nama sendiri', 'DENY', 'menunggu', 'update', f('users/uid-menunggu'), { nama: 'Nama Baru' }, USERS_MENUNGGU)
 uji('admin hapus akun sendiri', 'DENY', 'admin', 'delete', f('users/uid-admin'), null, USERS_ADMIN)
 uji('admin hapus akun lain', 'ALLOW', 'admin', 'delete', f('users/uid-menunggu'), null, USERS_MENUNGGU)
 uji('admin turunkan peran sendiri', 'DENY', 'admin', 'update', f('users/uid-admin'), { role: 'kasir' }, USERS_ADMIN)

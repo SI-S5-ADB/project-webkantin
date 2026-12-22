@@ -214,7 +214,8 @@ service cloud.firestore {
           && kunciBaru().hasOnly(['role'])
           && request.resource.data.role in ['admin', 'operator', 'kasir', 'menunggu']
           && (request.auth.uid != uid || request.resource.data.role == 'admin'))
-        || (request.auth.uid == uid
+        || (staf()
+          && request.auth.uid == uid
           && kunciBaru().hasOnly(['nama'])
           && teks(request.resource.data.nama, 60));
       // Dokumennya sendiri tidak boleh dihapus, walaupun oleh admin.
