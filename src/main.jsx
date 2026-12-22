@@ -4,7 +4,8 @@ import { Suspense, lazy, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { getRedirectResult, onAuthStateChanged } from 'firebase/auth'
 import { auth } from './firebase'
-import Login, { catatPenggunaGoogle, pesanGalatGoogle } from './Login'
+import Login from './Login'
+import { catatPenggunaGoogle, pesanGalatGoogle } from './auth/pesan'
 import './style.css'
 
 const App = lazy(() => import('./App'))
