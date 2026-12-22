@@ -925,6 +925,52 @@ Bukti uji (akun uji email+sandi sementara, dihapus setelah uji):
   alamat/telepon/footer kosong, logo tampil, batas standar 0; akun Auth uji
   dan dokumen `users/{uid}`-nya dihapus.
 
+## Temuan Lighthouse: aksesibilitas & SEO (22 Des 2026)
+
+**Kontras.** Teks kecil di panel merek halaman masuk/daftar/lupa memakai putih
+85% di atas `#c62828` (efektif #f6dfdf, rasio 4,42). Diganti putih penuh
+(`.masuk-panel p`, `.masuk-panel li span` → `color:#fff`), rasio **5,59**
+(≥4,5). Audit menyeluruh dengan **axe-core 4.9.1** (WCAG 2.0/2.1 A+AA) pada
+halaman masuk, daftar, lupa, Dashboard, Kasir, Data Barang, Barang Masuk,
+Stok Opname, Biaya Operasional, Laporan, Pengguna, serta Pengaturan (Akun &
+Toko) kini **0 pelanggaran**.
+
+**Landmark.** Halaman login memakai `<main className="masuk-page">` (tepat satu
+`<main>`); shell aplikasi tetap satu `<main>` berisi header + konten, sidebar
+`<nav>`, header `<header>`. Aturan `main{margin-left…}` diubah menjadi
+`.shell main{…}` supaya `<main>` di halaman login tidak ikut terdorong 258px —
+geometri kartu login kembali sama (1280: form 160/180/480×521, panel 640/480;
+360: 16/190/328).
+
+**Perbaikan aksesibilitas lain yang ditemukan axe/Lighthouse**
+- Kasir: area keranjang yang bisa digulir kini fokusabel
+  (`role="region"`, `aria-label="Keranjang"`, `tabIndex=0`) —
+  `scrollable-region-focusable`.
+- Pengguna: setiap `<select>` peran punya `aria-label` ("Peran untuk …") —
+  `select-name`.
+
+**SEO.** `public/robots.txt` berisi `User-agent: *` / `Allow: /` (tanpa
+Sitemap); file statis dilayani langsung oleh Hosting — terverifikasi di
+produksi: `GET /robots.txt` → 200 `text/plain; charset=utf-8`, isi teks
+(bukan HTML). `index.html` sudah punya `<title>Biber Food & Drink — Kasir</title>`,
+`<meta name="description" content="Kasir dan stok Biber Food & Drink">`, dan
+`<html lang="id">`.
+
+**Hasil Lighthouse mobile (produksi, throttling simulasi)**
+
+| Kategori | Sebelum | Sesudah |
+|---|---|---|
+| Performance | 93 | **95** (FCP 1,7 s · LCP 1,9 s · TBT 230 ms · SI 2,0 s · CLS 0 · 16 permintaan · 229 KiB) |
+| Accessibility | — | **100** |
+| Best Practices | — | **100** |
+| SEO | — | **100** |
+
+**Performa (status rencana sebelumnya — sudah ada, tidak diulang):**
+daftar bertahap 24 + memo (Kasir 136→24 kartu, DOM 1.186→404), thumbnail WebP
+200px (maks 10,5 KB) + `loading=lazy`/`decoding=async`, impor Google saat klik,
+cache `/assets/**` & `/img/**` immutable — semuanya masih aktif dan terverifikasi
+di deploy ini.
+
 ## Yang belum diuji (butuh akun/data/perangkat nyata)
 
 - Isian form login dengan klik manual (kredensial sudah diverifikasi lewat

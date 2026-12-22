@@ -210,7 +210,7 @@ export default function POS({ products, cart, search, setSearch, addCart, change
             <X size={17} />
           </button>
         </div>
-        <div className="cart">
+        <div className="cart" role="region" aria-label="Keranjang" tabIndex={0}>
           {cart.length === 0 ? (
             <div className="empty">
               <ShoppingBag size={34} />

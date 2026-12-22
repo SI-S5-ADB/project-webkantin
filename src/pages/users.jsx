@@ -72,7 +72,11 @@ export default function Pengguna({ notify, saya, daftar }) {
                   </td>
                   <td>{u.email || '-'}</td>
                   <td>
-                    <select value={role} onChange={e => setDraft({ ...draft, [u.id]: e.target.value })}>
+                    <select
+                      aria-label={`Peran untuk ${u.nama || u.email || u.id}`}
+                      value={role}
+                      onChange={e => setDraft({ ...draft, [u.id]: e.target.value })}
+                    >
                       {PERAN.map(p => (
                         <option value={p} key={p}>
                           {LABEL_PERAN[p]}

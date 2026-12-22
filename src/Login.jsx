@@ -10,13 +10,13 @@ export default function Login({ galatAwal = '' }) {
   const login = useLogin(galatAwal)
 
   return (
-    <div className="masuk-page">
+    <main className="masuk-page">
       <div className="masuk-card">
         {login.mode === 'masuk' && <MasukCard login={login} />}
         {login.mode === 'daftar' && <DaftarCard login={login} />}
         {login.mode === 'lupa' && <LupaSandi login={login} />}
         <PanelMerek />
       </div>
-    </div>
+    </main>
   )
 }
