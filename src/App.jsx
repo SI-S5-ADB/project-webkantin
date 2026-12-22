@@ -24,7 +24,9 @@ export default function App({ user }) {
   const peran = usePeran(user)
   const role = peran.role
 
-  const { products, setProducts, loading } = useProduk(user)
+  // Akun "menunggu" tidak boleh menembak query apa pun: listener barang baru
+  // dimulai setelah peran diketahui dan bukan "menunggu".
+  const { products, setProducts, loading } = useProduk(role === MENUNGGU ? null : user)
   // Lonceng notifikasi: daftar akun hanya dimuat untuk admin, barang masuk hanya
   // untuk admin/operator — keduanya mengikuti izin Firestore Rules per peran.
   const daftarPengguna = useDaftarPengguna(role === 'admin')

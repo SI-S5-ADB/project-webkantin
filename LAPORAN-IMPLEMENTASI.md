@@ -1066,6 +1066,39 @@ Bukti di browser (build lokal, akun asli):
 - Menunggu (anggadelfiana19@gmail.com): hanya teks "Menunggu persetujuan
   admin"; tidak ada `header`, `.sidebar`, maupun `.bell`.
 
+### Langkah 1c: akun "menunggu" — penyebab dan penutupan (22 Des 2026)
+
+**Penyebab yang ditemukan** (bukan UI):
+1. **Kode lama menulis `role: 'operator'` saat mendaftar.** Sebelum commit
+   `4a4d864`, `stokService.js` menyimpan
+   `tx.set(ref, { email, nama, role: 'operator', waktu })` dan `usePeran`
+   memakai default `'operator'` (state awal, saat dokumen tidak ada, dan saat
+   pembacaan gagal). Akun yang dibuat pada masa itu **punya `role: 'operator'`
+   di Firestore**, sehingga sah mendapat lonceng + data operator. Bukti:
+   `git show 4a4d864^:src/stokService.js` baris 197, dan diff `4a4d864`
+   mengganti `'operator'` → `MENUNGGU`.
+2. Sisa kode benar: `usePeran` sekarang default `MENUNGGU`, `daftarkanPengguna`
+   menulis `role: 'menunggu'`, dan `App` menampilkan halaman tunggu sebelum
+   shell dibuat. Akun yang terlihat punya lonceng karena dokumennya memang
+   `operator` (data), bukan karena UI.
+
+**Perbaikan**
+- `App.jsx`: listener `barang` tidak lagi dijalankan untuk peran "menunggu"
+  (`useProduk(role === MENUNGGU ? null : user)`), jadi akun menunggu tidak
+  mengirim query yang akan ditolak rules. `users` (admin) dan `pergerakanStok`
+  (admin/operator) sudah dibatasi sebelumnya.
+- Data akun lama yang masih `operator` karena kode lama: admin dapat mengubah
+  perannya menjadi **Menunggu** di menu Pengguna (tidak ada perubahan data
+  otomatis, supaya tidak ada akun staf yang tiba-tiba kehilangan akses).
+
+**Bukti**
+- Akun "menunggu" (anggadelfiana19@gmail.com) di browser: tidak ada `.shell`,
+  `header`, `.sidebar`, `.bell`; teks hanya "Menunggu persetujuan admin";
+  konsol tanpa error.
+- Aturan live (REST dengan token akun itu): baca barang/toko/pengeluaran/
+  pergerakanStok/ringkasanHarian/kategori = **403**, simpan transaksi = **403**,
+  baca dokumen akun sendiri = **200**.
+
 ## Yang belum diuji (butuh akun/data/perangkat nyata)
 
 - Isian form login dengan klik manual (kredensial sudah diverifikasi lewat
