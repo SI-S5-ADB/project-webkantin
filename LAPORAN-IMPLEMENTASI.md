@@ -597,6 +597,12 @@ Bukti uji:
   sama peringatan tidak muncul.
 - Layout: modal 360px = 331×708 (dalam viewport 740, video 255×340); 1024px =
   550×707 (video 500×375); tanpa scroll horizontal.
+- Perbaikan susulan: modal scan diberi lapisan `scan-back` (`z-index:70`) lewat
+  prop `className` baru di `Modal`. Sebelumnya, saat dibuka dari form Data
+  Barang, overlay scan (z-index 4) tertutup modal form yang juga z-index 4 →
+  kamera tidak terlihat. Setelah perbaikan: overlay scan z 70 di atas form (z 4)
+  dan di atas bilah keranjang (z 50); `elementFromPoint` di tengah video
+  mengembalikan elemen video, bukan form.
 
 ## Yang belum diuji (butuh akun/data/perangkat nyata)
 
