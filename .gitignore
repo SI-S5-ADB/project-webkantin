@@ -17,3 +17,7 @@ masdat33.xlsx
 serviceAccountKey.js
 serviceAccountKey.json
 hapus.mjs
+
+# Berkas token lokal (mis. hasil uji CLI)
+.tok-*.json
+.tok.json
