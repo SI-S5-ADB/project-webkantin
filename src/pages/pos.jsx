@@ -1,5 +1,5 @@
 import { lazy, Suspense, useState, useEffect, useMemo, useRef } from 'react'
-import { format, Foto } from '../ui'
+import { format, Foto, pendekKode } from '../ui'
 import {
   ShoppingBag,
   Search,
@@ -34,7 +34,7 @@ export default function POS({ products, cart, search, setSearch, addCart, change
   const pindai = kode => {
     const p = produkDariKode(kode)
     if (!p) {
-      notify(`Barcode ${kode} tidak dikenali`)
+      notify(`Barcode ${pendekKode(kode)} tidak dikenali`)
       return false
     }
     addCart(p)

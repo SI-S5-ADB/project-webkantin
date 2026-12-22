@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Camera, Check, Flashlight, Keyboard, ScanLine, X } from 'lucide-react'
-import { Modal } from './ui'
+import { Modal, pendekKode } from './ui'
 
 // REV-007: pemindaian barcode lewat kamera (HP/tablet). Kamera belakang,
 // mode beruntun: tiap kode yang dikenali dikirim ke onKode() tanpa menutup
@@ -75,6 +75,13 @@ export default function ScanKamera({
     if (terakhir.current.kode === bersih && sekarang - terakhir.current.waktu < 1000) return
     terakhir.current = { kode: bersih, waktu: sekarang }
 
+    // QRIS pembayaran (payload diawali "000201") bukan kode barang.
+    if (bersih.startsWith('000201')) {
+      setKodeTerakhir('')
+      setPesanKode('Ini QR pembayaran, bukan kode barang.')
+      return
+    }
+
     const dikenali = onKode(bersih)
     setKodeTerakhir(bersih)
     if (dikenali) {
@@ -82,7 +89,7 @@ export default function ScanKamera({
       bunyi()
       if (tutupSetelah) close()
     } else {
-      setPesanKode(`Barcode ${bersih} tidak ditemukan. Coba barcode lain, atau ketik kodenya manual di bawah.`)
+      setPesanKode(`Barcode ${pendekKode(bersih)} tidak ditemukan. Coba barcode lain, atau ketik kodenya manual di bawah.`)
     }
   }
 
@@ -196,19 +203,23 @@ export default function ScanKamera({
   return (
     <Modal title={judul} close={close} className="scan-back">
       <div className="scan-body">
-        <div className="scan-video">
-          <video ref={video} playsInline muted />
-          {!status && !galat && <div className="scan-placeholder">Kamera belum aktif</div>}
-        </div>
+        {/* Stage bergulir: video + pesan. Tombol & input manual di bawahnya
+            selalu terlihat walau pesan panjang. */}
+        <div className="scan-stage">
+          <div className="scan-video">
+            <video ref={video} playsInline muted />
+            {!status && !galat && <div className="scan-placeholder">Kamera belum aktif</div>}
+          </div>
 
-        {status && <p className="scan-status">{status}</p>}
-        {galat && <p className="scan-alert">{galat}</p>}
-        {pesanKode && <p className="scan-alert">{pesanKode}</p>}
-        {kodeTerakhir && !pesanKode && (
-          <p className="scan-ok">
-            <Check size={15} /> {kodeTerakhir} masuk keranjang
-          </p>
-        )}
+          {status && <p className="scan-status">{status}</p>}
+          {galat && <p className="scan-alert">{galat}</p>}
+          {pesanKode && <p className="scan-alert">{pesanKode}</p>}
+          {kodeTerakhir && !pesanKode && (
+            <p className="scan-ok">
+              <Check size={15} /> {pendekKode(kodeTerakhir)} masuk keranjang
+            </p>
+          )}
+        </div>
 
         <div className="scan-tools">
           {bisaTorch && (

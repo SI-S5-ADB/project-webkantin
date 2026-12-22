@@ -32,6 +32,12 @@ export function Foto({ id, icon, nama }) {
   )
 }
 
+// Potong kode panjang supaya pesan/toast tidak membanjiri layar HP (maks 24 karakter).
+export const pendekKode = kode => {
+  const teks = String(kode || '')
+  return teks.length > 24 ? teks.slice(0, 24) + '...' : teks
+}
+
 export function Modal({ title, close, children, className = '' }) {
   return (
     <div className={'modal-back' + (className ? ' ' + className : '')}>
