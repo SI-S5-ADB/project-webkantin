@@ -7,6 +7,9 @@ import { collection, getDocs, orderBy, query, Timestamp, where } from 'firebase/
 import { db } from './db'
 import { kunciTanggal } from './laporan'
 import { format } from './ui'
+import { labelMetode } from './metode'
+
+export { labelMetode }
 
 // Data per periode diambil saat tombol unduh ditekan (bukan saat halaman dibuka),
 // supaya periode Tahunan tidak membaca ribuan transaksi hanya untuk melihat grafik.
@@ -37,9 +40,23 @@ export async function ambilDataPeriode(dari) {
   }
 }
 
-const LABEL_METODE = { tunai: 'Tunai', qris: 'QRIS', transfer: 'Transfer Bank', kartu: 'Kartu Debit/Kredit' }
-
-export const labelMetode = m => LABEL_METODE[String(m || 'tunai').toLowerCase()] || String(m || 'Tunai')
+// Ringkasan cadangan dari dokumen transaksi. Dipakai kalau dokumen
+// ringkasanHarian untuk periode itu tidak ada/kosong (data lama sebelum rekap
+// harian dibuat), supaya laporan harian tidak tampil Rp 0 padahal ada transaksi.
+export function ringkasanDariTransaksi(transaksi, operasional = 0) {
+  const hasil = transaksi.reduce(
+    (a, t) => {
+      const items = Array.isArray(t.items) ? t.items : []
+      a.omzet += Number(t.total) || 0
+      a.hpp += items.reduce((s, i) => s + (Number(i.hargaModal) || 0) * (Number(i.qty) || 0), 0)
+      a.item += items.reduce((s, i) => s + (Number(i.qty) || 0), 0)
+      a.transaksi += 1
+      return a
+    },
+    { omzet: 0, hpp: 0, item: 0, transaksi: 0 }
+  )
+  return { ...hasil, operasional }
+}
 
 const NAMA_HARI = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu']
 const BULAN = [

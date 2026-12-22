@@ -3,7 +3,7 @@
 // ditekan supaya membuka halaman Laporan tetap ringan.
 import { useState } from 'react'
 import { FileSpreadsheet, Loader2, Printer } from 'lucide-react'
-import { ambilDataPeriode, susunLaporan } from '../../laporanSusun'
+import { ambilDataPeriode, susunLaporan, ringkasanDariTransaksi } from '../../laporanSusun'
 import { unduhExcel } from '../../laporanExcel'
 import LaporanCetak from './LaporanCetak'
 
@@ -14,11 +14,20 @@ export default function UnduhLaporan({ jenis, dari, sampai, ringkasan, toko, pen
 
   const siapkan = async () => {
     const { transaksi, pengeluaran } = await ambilDataPeriode(dari)
+    const barisRingkasan = ringkasan.data || []
+    // Rekap harian bisa kosong untuk data lama: pakai transaksi sebagai sumber
+    // angka supaya laporan tidak menampilkan Rp 0 padahal ada penjualan.
+    const adaRekap = barisRingkasan.some(r => (r.transaksi || 0) > 0 || (r.omzet || 0) > 0)
+    const operasionalRekap = barisRingkasan.reduce((s, r) => s + (r.operasional || 0), 0)
+    const pakaiRingkasan =
+      adaRekap || transaksi.length === 0
+        ? barisRingkasan
+        : [ringkasanDariTransaksi(transaksi, operasionalRekap)]
     return susunLaporan({
       jenis,
       dari,
       sampai,
-      ringkasan: ringkasan.data || [],
+      ringkasan: pakaiRingkasan,
       transaksi,
       pengeluaran,
       toko: toko.data || {},

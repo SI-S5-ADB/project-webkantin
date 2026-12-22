@@ -16,7 +16,7 @@ vi.mock('../src/laporan', () => ({
     `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`,
 }))
 
-import { susunLaporan } from '../src/laporanSusun'
+import { susunLaporan, ringkasanDariTransaksi } from '../src/laporanSusun'
 
 const hari = new Date(2026, 11, 22, 12, 0, 0)
 
@@ -70,6 +70,26 @@ describe('susunLaporan (harian)', () => {
     expect(lap.outlet).toBe('Biber Food & Drink')
     expect(lap.judul).toBe('Laporan Keuangan Harian')
     expect(lap.namaFile).toContain('laporan-harian-biber-food-drink')
+  })
+})
+
+describe('ringkasanDariTransaksi (cadangan saat rekap harian kosong)', () => {
+  it('menjumlahkan omzet, HPP, item, dan jumlah transaksi', () => {
+    const hasil = ringkasanDariTransaksi([
+      { total: 25000, items: [{ qty: 2, hargaModal: 1000 }] },
+      { total: 35000, items: [{ qty: 1, hargaModal: 2000 }] },
+    ])
+    expect(hasil).toEqual({ omzet: 60000, hpp: 4000, item: 3, transaksi: 2, operasional: 0 })
+  })
+
+  it('menerima operasional dari rekap yang tersisa', () => {
+    const hasil = ringkasanDariTransaksi([{ total: 10000, items: [{ qty: 1, hargaModal: 500 }] }], 27900)
+    expect(hasil.operasional).toBe(27900)
+  })
+
+  it('aman untuk transaksi lama tanpa items', () => {
+    const hasil = ringkasanDariTransaksi([{ total: 5000 }])
+    expect(hasil).toMatchObject({ omzet: 5000, hpp: 0, item: 0, transaksi: 1 })
   })
 })
 

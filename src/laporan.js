@@ -118,10 +118,14 @@ import { useEffect, useState } from 'react'
 import { collection, getDocs, limit, orderBy, query, Timestamp, where } from 'firebase/firestore'
 import { db } from './db'
 
-function useAmbil(buatQuery, kunci, petakan) {
+function useAmbil(buatQuery, kunci, petakan, aktif = true) {
   const [state, setState] = useState({ data: [], loading: true, error: '' })
   useEffect(() => {
     let batal = false
+    if (!aktif) {
+      setState({ data: [], loading: false, error: '' })
+      return
+    }
     setState(s => ({ ...s, loading: true, error: '' }))
     ;(async () => {
       try {
@@ -172,5 +176,26 @@ export function useTransaksiTerbaru(dari, jumlah = 20) {
       const x = d.data()
       return { id: d.id, ...x, waktu: x.waktu?.toDate ? x.waktu.toDate() : null }
     }
+  )
+}
+
+// SELURUH transaksi pada periode (tanpa limit). Hanya dijalankan saat `aktif`
+// true — dipakai sebagai cadangan bila dokumen ringkasanHarian kosong, supaya
+// kuota baca normal tetap 1 dokumen per hari.
+export function useTransaksiPeriode(dari, aktif) {
+  const kunci = 's' + dari.getTime() + (aktif ? '' : '-mati')
+  return useAmbil(
+    () =>
+      query(
+        collection(db, 'transaksi'),
+        where('waktu', '>=', Timestamp.fromDate(new Date(dari.getTime()))),
+        orderBy('waktu', 'asc')
+      ),
+    kunci,
+    d => {
+      const x = d.data()
+      return { id: d.id, ...x, waktu: x.waktu?.toDate ? x.waktu.toDate() : null }
+    },
+    aktif
   )
 }

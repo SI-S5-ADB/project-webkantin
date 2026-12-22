@@ -1,5 +1,6 @@
 import { lazy, Suspense, useState, useEffect, useMemo, useRef, useCallback } from 'react'
 import { format, Foto, pendekKode } from '../ui'
+import { METODE_BAYAR } from '../metode'
 import KartuBarang from '../components/KartuBarang'
 import {
   ShoppingBag,
@@ -15,14 +16,9 @@ import {
 // Kamera (dan pustaka pemindainya) baru dimuat saat tombol Scan barcode diklik.
 const ScanKamera = lazy(() => import('../ScanKamera'))
 
-// Sama dengan labelMetode di laporanSusun, tapi ditulis lokal supaya halaman
-// kasir tidak ikut menarik modul Firestore laporan.
-const METODE = [
-  { id: 'tunai', label: 'Tunai' },
-  { id: 'qris', label: 'QRIS' },
-  { id: 'transfer', label: 'Transfer' },
-  { id: 'kartu', label: 'Kartu' },
-]
+// Sama dengan labelMetode di laporan, tapi label pendek untuk tombol kasir.
+const LABEL_PENDEK = { tunai: 'Tunai', qris: 'QRIS', transfer: 'Transfer', kartu: 'Kartu' }
+const METODE = METODE_BAYAR.map(id => ({ id, label: LABEL_PENDEK[id] }))
 
 export default function POS({ products, cart, search, setSearch, addCart, changeQty, setCart, total, complete, notify }) {
   const [paid, setPaid] = useState(''), // kosong sampai kasir mengetik

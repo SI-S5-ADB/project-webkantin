@@ -1,6 +1,8 @@
 import { useState, useMemo } from 'react'
-import { useRingkasan, useTransaksiTerbaru, awalPeriode, jumlahRingkasan, kelompokRingkasan, formatWaktu, kodeTrx } from '../laporan'
+import { useRingkasan, useTransaksiTerbaru, useTransaksiPeriode, awalPeriode, jumlahRingkasan, kelompokRingkasan, formatWaktu, kodeTrx } from '../laporan'
+import { ringkasanDariTransaksi } from '../laporanSusun'
 import { format, persen, Stat } from '../ui'
+import { labelMetode } from '../metode'
 import { useToko } from '../hooks/usePengaturan'
 import { LABEL_PERAN } from '../peran'
 import UnduhLaporan from '../components/laporan/UnduhLaporan'
@@ -20,8 +22,15 @@ export default function Reports({ role, namaTampil, daftarPengguna }) {
   const toko = useToko()
 
   const total = useMemo(() => jumlahRingkasan(ring.data), [ring.data])
-  const laba = total.omzet - total.hpp
-  const operasional = total.operasional || 0
+  // Rekap harian kosong padahal ada transaksi (data lama) -> hitung dari transaksi.
+  const rekapKosong = (total.transaksi || 0) === 0 && (total.omzet || 0) === 0
+  const cadangan = useTransaksiPeriode(dari, rekapKosong)
+  const angka = useMemo(
+    () => (rekapKosong && cadangan.data.length ? ringkasanDariTransaksi(cadangan.data, total.operasional || 0) : total),
+    [rekapKosong, cadangan.data, total]
+  )
+  const laba = angka.omzet - angka.hpp
+  const operasional = angka.operasional || 0
   const bersih = laba - operasional
   const grafik = useMemo(
     () => kelompokRingkasan(ring.data, periode, dari, sekarang),
@@ -67,21 +76,21 @@ export default function Reports({ role, namaTampil, daftarPengguna }) {
         <Stat
           icon={<WalletCards />}
           label="Total omzet"
-          value={format(total.omzet)}
-          delta={`${total.item} item · ${total.transaksi} transaksi`}
+          value={format(angka.omzet)}
+          delta={`${angka.item} item · ${angka.transaksi} transaksi`}
         />
         <Stat
           icon={<PackageSearch />}
           label="Harga pokok penjualan"
-          value={format(total.hpp)}
-          delta={`${persen(total.hpp, total.omzet)}% dari omzet`}
+          value={format(angka.hpp)}
+          delta={`${persen(angka.hpp, angka.omzet)}% dari omzet`}
           tone="blue"
         />
         <Stat
           icon={<TrendingUp />}
           label="Keuntungan kotor"
           value={format(laba)}
-          delta={`${persen(laba, total.omzet)}% margin`}
+          delta={`${persen(laba, angka.omzet)}% margin`}
           tone="purple"
         />
         <Stat
@@ -129,9 +138,9 @@ export default function Reports({ role, namaTampil, daftarPengguna }) {
         <div className="card finance">
           <h3>Rincian keuangan</h3>
           {[
-            ['Penjualan kotor', format(total.omzet)],
+            ['Penjualan kotor', format(angka.omzet)],
             ['Diskon transaksi', format(0)],
-            ['Harga pokok penjualan', `(${format(total.hpp)})`],
+            ['Harga pokok penjualan', `(${format(angka.hpp)})`],
             ['Keuntungan kotor', format(laba)],
             ['Biaya operasional', `(${format(operasional)})`],
             ['Keuntungan bersih', format(bersih)],
@@ -190,7 +199,7 @@ export default function Reports({ role, namaTampil, daftarPengguna }) {
                 <td>{t.kasir || '-'}</td>
                 <td>{(t.items || []).reduce((s, i) => s + (i.qty || 0), 0)} item</td>
                 <td>
-                  <span className="tag">{t.metode === 'tunai' || !t.metode ? 'Tunai' : t.metode}</span>
+                  <span className="tag">{labelMetode(t.metode)}</span>
                 </td>
                 <td>
                   <b>{format(t.total ?? 0)}</b>
