@@ -693,6 +693,58 @@ Catatan data: untuk uji ini barcode `8991234567891` dan stok 1 dipasang
 sementara pada SKU-001 (ASTOR mini), lalu dikembalikan (barcode dihapus,
 stok 0 sesuai kondisi sebelumnya).
 
+## Header seragam + date picker (22 Des 2026)
+
+**Tata letak header**
+- Header: `position:sticky; top:0; z-index:20; height:64px; padding:0 var(--page-pad)`,
+  border-bottom 1px `--line`. `--page-pad` = 36px (≥640px) dan 18px (<640px),
+  dan `.content` memakai `padding:24px var(--page-pad)` — jadi judul sejajar
+  dengan tepi kiri konten. Terbukti: judul x = 106 (768), 294 (1024), 294 (1280)
+  sama dengan `konten.teksX`; di 640/360 sidebar menjadi drawer sehingga judul
+  mengikuti tombol menu (x 72, sesuai spesifikasi HP).
+- `.header-leading` (tombol menu) disembunyikan ≥768px supaya tidak menyisakan
+  jarak; logo kecil di header dihapus (logo ada di sidebar/drawer).
+- Judul `font-weight:600`, `white-space:nowrap`, `overflow:hidden`,
+  `text-overflow:ellipsis`; breadcrumb 12px `--muted`. Bukti ellipsis: judul
+  panjang 489px di ruang 143px (360px) → terpotong, tepi kanan judul 215 ≤ aksi
+  225, tanpa scroll horizontal.
+- Kanan: tombol tanggal, lonceng, badge peran. **Tombol Keluar dihapus dari
+  header**; Keluar tetap di sidebar bawah dan di drawer HP. Badge peran kini
+  membuka menu profil kecil (nama, peran, Pengaturan, Keluar).
+- Di <400px badge jadi avatar inisial + tanpa chevron supaya judul dapat ruang.
+- Panel lonceng di HP: `top:72px` (header 64 + 8). Tinggi `.pos-page`
+  disesuaikan `calc(100vh - 64px)`.
+
+**Date picker (tanpa pustaka tambahan)**
+- `src/DatePicker.jsx` (dimuat `React.lazy` saat tombol tanggal diklik):
+  kalender Indonesia, minggu mulai **Senin**, navigasi bulan (tidak bisa melewati
+  bulan berjalan), tanggal setelah hari ini `disabled`, tombol **Hari ini** dan
+  **Tutup**, tutup dengan Escape/klik luar. Di HP popup `position:fixed`
+  kanan `12px`, lebar `min(300px, 100vw-24px)`.
+- Tanggal terpilih memfilter tampilan: Dashboard menggeser jendela 7 hari
+  (`awalPeriode('mingguan', tanggal)`) dan menyaring dokumen `tanggal <= terpilih`
+  serta transaksi `waktu <= akhir hari terpilih`. Label ikut berubah
+  ("Omzet 8 Des", "Transaksi 8 Des", "7 hari hingga 8 Des").
+- Penanda saat bukan hari ini: titik merah + teks "Melihat data" (≥1024px) dan
+  tombol berubah warna (`date.ubah`).
+- Reset ke hari ini setiap login/akun berganti (`useEffect` pada `user.uid`).
+- Kasir & penyimpanan transaksi **tidak** terpengaruh: `simpanPenjualan` memakai
+  `serverTimestamp()` (`src/stokService.js:60`); header Kasir tetap menampilkan
+  tanggal pilihan, tapi struk memakai waktu nyata ("#0087 · Hari ini").
+
+Bukti uji (produksi `index-DJ9vJ8ul.js`, sesi admin):
+- 360/640: menu kiri (x 18), judul x 72, crumb 12px (tampil ≥640), header 64px,
+  popup 300×… di dalam layar (kiri 48..348).
+- 768/1024/1280: judul sejajar konten (106/294/294), popup di dalam layar.
+- Sticky: gulir 500px → header tetap `top:0`, tinggi 64.
+- Kalender: "Desember 2026", Sen–Min, 9 tanggal masa depan nonaktif (23–31),
+  pilih 8 → popup tertutup, tombol "8 Des 2026 Melihat data", statistik jadi
+  "Omzet 8 Des / Keuntungan 8 Des / Transaksi 8 Des", grafik "7 hari hingga
+  8 Des"; "Hari ini" mengembalikan ke "22 Des 2026" tanpa penanda.
+- Keluar dari menu profil mengakhiri sesi; login lagi → tombol kembali
+  "22 Des 2026" (tanpa penanda).
+- Kasir saat header "8 Des 2026": bill tetap "#0087 · Hari ini".
+
 ## Yang belum diuji (butuh akun/data/perangkat nyata)
 
 - Isian form login dengan klik manual (kredensial sudah diverifikasi lewat
