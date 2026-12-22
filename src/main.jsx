@@ -5,6 +5,7 @@ import { createRoot } from 'react-dom/client'
 import { getRedirectResult, onAuthStateChanged } from 'firebase/auth'
 import { auth } from './firebase'
 import Login from './Login'
+import ErrorBoundary from './components/ErrorBoundary'
 import { catatPenggunaGoogle, pesanGalatGoogle } from './auth/pesan'
 import './style.css'
 
@@ -43,11 +44,19 @@ function Root() {
   // Form masuk digambar langsung tanpa menunggu inisialisasi Firebase Auth:
   // kalau ternyata ada sesi tersimpan, onAuthStateChanged mengisi `user` dan App
   // (lazy) menggantikan form ini. Ini memangkas LCP ~2 detik.
-  if (!user) return <Login galatAwal={galatMasuk} />
+  if (!user) {
+    return (
+      <ErrorBoundary onPulih={() => window.location.reload()}>
+        <Login galatAwal={galatMasuk} />
+      </ErrorBoundary>
+    )
+  }
   return (
-    <Suspense fallback={<div style={{ padding: 24 }}>Memuat...</div>}>
-      <App user={user} />
-    </Suspense>
+    <ErrorBoundary onPulih={() => window.location.reload()}>
+      <Suspense fallback={<div style={{ padding: 24 }}>Memuat...</div>}>
+        <App user={user} />
+      </Suspense>
+    </ErrorBoundary>
   )
 }
 

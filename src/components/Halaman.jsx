@@ -2,6 +2,7 @@
 import { Suspense, lazy } from 'react'
 import { boleh } from '../peran'
 import AksesDitolak from './AksesDitolak'
+import ErrorBoundary from './ErrorBoundary'
 
 const Dashboard = lazy(() => import('../pages/dashboard'))
 const POS = lazy(() => import('../pages/pos'))
@@ -42,6 +43,8 @@ export default function Halaman({
       {loading && <div style={{ padding: '16px 28px', color: '#666', fontSize: 14 }}>Memuat data produk...</div>}
       {!boleh(role, view) && <AksesDitolak role={role} setView={setView} />}
       <Suspense fallback={<div style={{ padding: 24, color: 'var(--muted)' }}>Memuat halaman...</div>}>
+        {/* key={view}: pindah menu otomatis mengosongkan error halaman sebelumnya */}
+        <ErrorBoundary key={view} onPulih={() => setView('dashboard')}>
         {view === 'dashboard' && boleh(role, 'dashboard') && <Dashboard products={products} setView={setView} tanggal={tanggal} />}
         {view === 'pos' && boleh(role, 'pos') && (
           <POS
@@ -83,6 +86,7 @@ export default function Halaman({
             suara={suara}
           />
         )}
+        </ErrorBoundary>
       </Suspense>
     </>
   )
