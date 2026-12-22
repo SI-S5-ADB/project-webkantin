@@ -474,6 +474,55 @@ Bukti fungsi (produksi, sesi admin disuntik dari custom token lalu dihapus):
   `/fonts/*` `immutable`, gambar 7 hari.
 - `firestore.rules` tidak disentuh.
 
+## Kasir responsif + bug uang diterima (22 Des 2026)
+
+- Katalog: `.product-grid` → `repeat(auto-fill, minmax(150px, 1fr))`, tanpa
+  aturan 4/3/2 kolom per breakpoint. Kartu tidak terpotong dan halaman/katalog
+  tidak punya scroll horizontal (`scrollWidth` = lebar viewport di 360, 775,
+  1024, 1280px).
+- ≥1024px: dua kolom — katalog + keranjang 320px (`grid-template-columns:
+  minmax(0,1fr) 320px`; sebelumnya 390px).
+- <1024px: katalog penuh; `.checkout` jadi bottom sheet (`position: fixed`,
+  `max-height: 84vh`, `translateY` + `.buka`), dan muncul bilah ringkas
+  `.cart-bar` (jumlah item, total, tombol "Lihat keranjang") di bawah. Katalog
+  diberi `padding-bottom: 104px` supaya bilah tidak menutupi kartu terakhir
+  (diukur: jarak kartu terakhir ke bilah 39px).
+- Chip kategori: `overflow-x: auto; flex-wrap: nowrap`, tombol `flex: none` —
+  bisa digeser, tidak terpotong (terukur `scrollWidth > clientWidth` di semua
+  lebar).
+- Bug diperbaiki:
+  - "Uang diterima" mulai kosong (`useState('')`, placeholder `0`) dan ikut
+    dikosongkan saat keranjang kosong; sebelumnya terisi 50000.
+  - "Kembalian" hanya muncul bila `total > 0 && uang >= total`; sebelumnya
+    selalu tampil dengan nilai 0.
+  - Tombol Bayar nonaktif sampai uang cukup.
+  - Setelah transaksi tersimpan: keranjang, uang diterima, dan sheet direset
+    (`complete()` sekarang mengembalikan `true/false`).
+  - `Modal` di `pos.jsx` belum diimpor (modal scan kamera akan error saat
+    dibuka) — sekarang diimpor dari `../ui`.
+  - F9: sebelumnya hanya tulisan "Tekan F9" tanpa handler. Sekarang F9
+    menyelesaikan pembayaran bila keranjang terisi dan uang cukup.
+
+Bukti uji:
+- Lebar terukur — 1280: kolom 3×200px, katalog 702, keranjang 320 statis;
+  1024: 2×179px, katalog 446, keranjang 320; 775: katalog 690 penuh, keranjang
+  `fixed` + bilah 65px, padding bawah 104px; 360: katalog 360, kartu 155px,
+  bilah 65px, `scrollWidth` 360.
+- Sheet di 360px: top 309 / bottom 740 (di dalam viewport), berisi daftar
+  keranjang, Uang diterima, Kembalian, dan tombol Bayar; tutup lewat X dan
+  backdrop.
+- Uang/kembalian: kosong + Bayar nonaktif awalnya; isi 1000 (total 2.500) →
+  kembalian tetap tersembunyi, Bayar nonaktif; 2500 → "Kembalian Rp 0" dan
+  Bayar aktif; 10000 → "Kembalian Rp 7.500".
+- F9 diuji pada transaksi nyata (1 item, Rp 2.500): toast "Transaksi berhasil
+  disimpan", keranjang 0 item, uang kembali kosong, sheet tertutup, Bayar
+  nonaktif. Data uji lalu dibersihkan: transaksi dihapus, stok SKU-001
+  dikembalikan 7 → 8, dokumen `ringkasanHarian/2026-12-22` dihapus (memang
+  belum ada sebelum uji).
+- Scan barcode: modal kamera terbuka (pesan "browser belum mendukung" di
+  headless, sesuai), jalur scanner USB (kode + Enter) dan jalur kotak cari
+  (ketik SKU-001 + Enter) sama-sama menambah barang ke keranjang.
+
 ## Yang belum diuji (butuh akun/data/perangkat nyata)
 
 - Isian form login dengan klik manual (kredensial sudah diverifikasi lewat
