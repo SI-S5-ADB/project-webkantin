@@ -407,6 +407,73 @@ Bukti uji (produksi `https://biber-food.web.app`, sesi admin, lebar 1440px):
 - Favicon produksi: `favicon-32.png` 2.525 B, `favicon-16.png` 686 B,
   `apple-touch-icon.png` 42.683 B, semuanya HTTP 200 `image/png`.
 
+## Performa halaman login (Lighthouse mobile, 22 Des 2026)
+
+Sasaran: skor 74 → tanpa mengubah fitur. Diukur dengan Lighthouse 12.8.2
+mobile (simulated throttling) ke `https://biber-food.web.app/`, 3 kali jalan
+diambil median.
+
+| Metrik | Sebelum | Sesudah (median 3×) |
+|---|---|---|
+| Skor performa | 73 | **94** (94 / 98 / 86) |
+| FCP | 2,5 s | 1,9 s |
+| LCP | 4,6 s | 2,2 s |
+| TBT | 270 ms | 176 ms |
+| CLS | 0 | 0 |
+| Total byte | 437 KiB | 321 KiB |
+
+Yang diubah:
+- `firebase.json`: `Cache-Control: public, max-age=31536000, immutable` untuk
+  `/assets/**` dan `/fonts/**`, `no-cache` untuk `/` dan `/index.html`, 7 hari
+  untuk gambar (`**/*.@(jpg|jpeg|png|webp|svg)`).
+- `index.html`: preload logo (`as=image`, `fetchpriority=high`),
+  preload dua font woff2, dan font tidak lagi dari Google Fonts.
+- Font di-host sendiri: `public/fonts/dm-sans-latin.woff2` (variable 400–700,
+  36,9 KB) dan `plus-jakarta-sans-latin.woff2` (variable 700–800, 27,3 KB),
+  `@font-face` di `style.css` dengan `font-display: swap` dan subset latin.
+  `@import` Google Fonts dihapus — ini menghilangkan stylesheet render-blocking
+  (~450–860 ms) dan dua preconnect lintas origin.
+- `src/main.jsx` jadi titik masuk ringan: hanya sesi Firebase + `Login`.
+  `App` (shell) dimuat `React.lazy` → `src/App.jsx`.
+- Halaman dipisah ke `src/pages/*` (dashboard, pos, products, incoming, opname,
+  expenses, reports, users) dan dimuat `React.lazy` + `Suspense` saat menu
+  dibuka. Helper bersama (`format`, `Foto`, `Modal`, `Stat`, `dibanding`,
+  `persen`) pindah ke `src/ui.jsx`.
+- `src/db.js` memisahkan Firestore dari `src/firebase.js` (auth saja), dan
+  `Login` mengambil `stokService` secara dinamis saat benar-benar mendaftar —
+  jadi SDK Firestore (461,94 kB) **tidak** diunduh di halaman login.
+- `vite.config.js`: `manualChunks` memisahkan `firebase-app`,
+  `firebase-auth`, `firebase-firestore`, dan `react`.
+- `GoogleAuthProvider`/`signInWithPopup` tidak lagi diimpor statis: referensi
+  modul `firebase/auth` disiapkan sekali saat modul Login dimuat, lalu tombol
+  Google memakai referensi itu sehingga `signInWithPopup` tetap dipanggil
+  sinkron di handler klik (syarat popup tidak diblokir).
+- `getRedirectResult` ditunda ke `requestIdleCallback` (timeout 3 s): iframe
+  `__/auth/iframe` + `gapi` (96 KB + 42 KB) tidak lagi berebut dengan LCP.
+- Login digambar langsung tanpa menunggu `onAuthStateChanged`; kalau ada sesi,
+  App menggantikan form. Ini yang memangkas LCP ~2 detik.
+
+Ukuran bundle (vite build):
+
+| Sebelum (satu bundel) | Sesudah |
+|---|---|
+| `index-*.js` 869,54 kB (gzip 261,88) | entry `index-*.js` 16,53 kB (6,48 gzip), `react` 218,74 (68,27), `firebase-app` 28,19 (9,37), `firebase-auth` 127,46 (36,30) |
+| CSS 20,3 kB (4,78 gzip) | CSS 20,72 kB (4,95 gzip) |
+| — | lazy: `App` 23,37, `dashboard` 4,70, `pos` 6,97, `products` 5,95, `incoming` 4,19, `opname` 2,45, `expenses` 5,52, `reports` 5,14, `users` 2,65, `laporan` 3,79, `stokService` 4,28, `firebase-firestore` 461,94 |
+| Halaman login mengunduh 890 kB | Halaman login mengunduh ±412 kB (≈125 kB gzip), tanpa Firestore |
+
+Bukti fungsi (produksi, sesi admin disuntik dari custom token lalu dihapus):
+- Form masuk tampil langsung (tanpa layar "Memuat"), logo 96×96
+  `fetchpriority=high`; mode Daftar/Lupa tetap normal.
+- Tombol Google → `accounts.google.com/...context_uri=https://biber-food.web.app`
+  (jalur popup-blocked → redirect tetap jalan dengan modul dinamis).
+- Sesi tersimpan dipulihkan: reload → Dashboard; 8 halaman (Dashboard, Kasir,
+  Data Barang, Barang Masuk, Stok Opname, Biaya Operasional, Laporan, Pengguna)
+  terbuka tanpa error; keranjang, modal tambah barang, dan form biaya berfungsi.
+- Header produksi: `/assets/*` `immutable`, `/` dan `/index.html` `no-cache`,
+  `/fonts/*` `immutable`, gambar 7 hari.
+- `firestore.rules` tidak disentuh.
+
 ## Yang belum diuji (butuh akun/data/perangkat nyata)
 
 - Isian form login dengan klik manual (kredensial sudah diverifikasi lewat

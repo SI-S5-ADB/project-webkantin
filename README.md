@@ -58,8 +58,12 @@ alur persetujuan admin yang sama.
 
 ```
 src/
-  main.jsx        komponen aplikasi (Dashboard, POS, Products, Incoming,
-                  Opname, Expenses, Reports, Pengguna, Modal)
+  main.jsx        titik masuk: sesi Firebase + Login; App dimuat lazy
+  App.jsx         shell aplikasi (sidebar, header, lonceng, profil, menu)
+  pages/          satu berkas per halaman, dimuat React.lazy saat menu dibuka
+                  dashboard, pos, products, incoming, opname, expenses,
+                  reports, users
+  ui.jsx          helper bersama: format, Foto, Modal, Stat, dibanding, persen
   Login.jsx       form masuk, daftar akun, dan lupa kata sandi
   stokService.js  semua penulisan Firestore lewat tulis() (cek internet,
                   transaksi, kunci anti klik ganda)
@@ -68,11 +72,17 @@ src/
   kategori.js     daftar kategori + validasi
   peran.js        matriks izin menu + hook peran akun
   notifikasi.js   isi lonceng: ringkasan stok + barang masuk belum diproses
-  firebase.js     inisialisasi Firebase dari env
+  firebase.js     inisialisasi Firebase + Auth (tanpa Firestore)
+  db.js           Firestore (dipisah agar halaman login tetap ringan)
+vite.config.js    manualChunks: firebase-app, firebase-auth, firebase-firestore,
+                  react
 public/img/
   logo-biber.jpg       logo persegi (JPG berlatar merah, 150×150): layar masuk,
                        header HP, sidebar lipat
   logo-biber-wide.jpg  logo lebar (150×76): sidebar penuh, panel merah login
+public/fonts/
+  dm-sans-latin.woff2            DM Sans 400–700 (variable)
+  plus-jakarta-sans-latin.woff2  Plus Jakarta Sans 700–800 (variable)
 ```
 
 Logo aplikasi: `public/favicon-32.png`, `favicon-16.png`, `apple-touch-icon.png`
