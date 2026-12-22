@@ -208,10 +208,15 @@ service cloud.firestore {
         && request.resource.data.waktu is timestamp;
       // Admin boleh mengubah peran akun lain, tetapi tidak boleh menurunkan
       // perannya sendiri (mencegah kehilangan admin terakhir).
-      allow update: if admin()
-        && kunciBaru().hasOnly(['role'])
-        && request.resource.data.role in ['admin', 'operator', 'kasir', 'menunggu']
-        && (request.auth.uid != uid || request.resource.data.role == 'admin');
+      // Setiap pengguna boleh mengubah nama tampilannya sendiri (Pengaturan ->
+      // Akun), hanya field `nama`, dan tidak bisa menyentuh peran atau akun lain.
+      allow update: if (admin()
+          && kunciBaru().hasOnly(['role'])
+          && request.resource.data.role in ['admin', 'operator', 'kasir', 'menunggu']
+          && (request.auth.uid != uid || request.resource.data.role == 'admin'))
+        || (request.auth.uid == uid
+          && kunciBaru().hasOnly(['nama'])
+          && teks(request.resource.data.nama, 60));
       // Dokumennya sendiri tidak boleh dihapus, walaupun oleh admin.
       allow delete: if admin() && request.auth.uid != uid;
     }

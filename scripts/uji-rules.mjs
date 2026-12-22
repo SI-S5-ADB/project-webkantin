@@ -165,6 +165,7 @@ const KATEGORI_LAMA = { daftar: ['Snack'] }
 const USERS_MENUNGGU = { email: 'menunggu@biber.test', nama: 'Akun Menunggu', role: 'menunggu', waktu: WAKTU }
 const USERS_ADMIN = { email: 'admin@biber.test', nama: 'Admin', role: 'admin', waktu: WAKTU }
 const USERS_ADMIN2 = { email: 'admin2@biber.test', nama: 'Admin Dua', role: 'admin', waktu: WAKTU }
+const USERS_KASIR = { email: 'kasir@biber.test', nama: 'Kasir', role: 'kasir', waktu: WAKTU }
 
 const f = path => `/databases/(default)/documents/${path}`
 const P = (peran, nama) => (peran === 'tanpa-login' ? 'uid-menunggu' : AKUN[peran])
@@ -275,6 +276,10 @@ uji('admin ubah peran', 'ALLOW', 'admin', 'update', f('users/uid-menunggu'), { r
 uji('admin ubah peran tidak dikenal', 'DENY', 'admin', 'update', f('users/uid-menunggu'), { role: 'dewa' }, USERS_MENUNGGU)
 uji('kasir ubah peran', 'DENY', 'kasir', 'update', f('users/uid-menunggu'), { role: 'admin' }, USERS_MENUNGGU)
 uji('admin ubah nama (bukan peran)', 'DENY', 'admin', 'update', f('users/uid-menunggu'), { nama: 'Nama Baru' }, USERS_MENUNGGU)
+uji('kasir ubah nama sendiri', 'ALLOW', 'kasir', 'update', f('users/uid-kasir'), { nama: 'Kasir Baru' }, USERS_KASIR)
+uji('kasir ubah peran sendiri', 'DENY', 'kasir', 'update', f('users/uid-kasir'), { role: 'admin' }, USERS_KASIR)
+uji('kasir ubah nama akun lain', 'DENY', 'kasir', 'update', f('users/uid-menunggu'), { nama: 'Nama Baru' }, USERS_MENUNGGU)
+uji('kasir ubah nama sendiri jadi kosong', 'DENY', 'kasir', 'update', f('users/uid-kasir'), { nama: '' }, USERS_KASIR)
 uji('admin hapus akun sendiri', 'DENY', 'admin', 'delete', f('users/uid-admin'), null, USERS_ADMIN)
 uji('admin hapus akun lain', 'ALLOW', 'admin', 'delete', f('users/uid-menunggu'), null, USERS_MENUNGGU)
 uji('admin turunkan peran sendiri', 'DENY', 'admin', 'update', f('users/uid-admin'), { role: 'kasir' }, USERS_ADMIN)

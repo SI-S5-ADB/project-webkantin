@@ -1123,6 +1123,36 @@ Tambahan kasus baru pada skrip: `kasir tulis pengeluaran`, dan matriks
 "menunggu" untuk pengeluaran, pergerakanStok, ringkasanHarian, kategori, akun
 orang lain, simpan transaksi, tulis toko.
 
+### Langkah 1e: izin ganti nama sendiri di users (22 Des 2026)
+
+Sebelumnya `users` hanya bisa di-`update` oleh admin dan hanya field `role`,
+sehingga edit nama tampilan ditolak rules. Ditambahkan cabang kedua
+(blok admin tidak berubah):
+
+```
+allow update: if (admin()
+    && kunciBaru().hasOnly(['role'])
+    && request.resource.data.role in ['admin','operator','kasir','menunggu']
+    && (request.auth.uid != uid || request.resource.data.role == 'admin'))
+  || (request.auth.uid == uid
+    && kunciBaru().hasOnly(['nama'])
+    && teks(request.resource.data.nama, 60));
+```
+
+Tes (`scripts/uji-rules.mjs`, 94 → **98/98**): `kasir ubah nama sendiri` ALLOW,
+`kasir ubah peran sendiri` DENY, `kasir ubah nama akun lain` DENY,
+`kasir ubah nama sendiri jadi kosong` DENY.
+
+Bukti pada rules live (REST, akun asli, data tidak berubah):
+kasir ubah nama sendiri 200 · kasir ubah role sendiri 403 · kasir ubah nama
+akun lain 403 · kasir ubah nama+role sekaligus 403 · nama kosong 403 ·
+operator ubah nama sendiri 200 · admin ubah peran akun lain 200 · **admin ubah
+nama akun lain tetap 403** · admin ubah nama sendiri 200.
+
+Catatan: karena syaratnya "uid == uid", akun **menunggu** juga bisa mengubah
+`nama`-nya sendiri (200) — masih tidak bisa membaca/menulis koleksi lain. Kalau
+ingin dibatasi hanya untuk staf, tinggal tambahkan `staf() &&` di cabang itu.
+
 ## Yang belum diuji (butuh akun/data/perangkat nyata)
 
 - Isian form login dengan klik manual (kredensial sudah diverifikasi lewat
