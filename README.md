@@ -69,6 +69,10 @@ src/
   peran.js        matriks izin menu + hook peran akun
   notifikasi.js   isi lonceng: ringkasan stok + barang masuk belum diproses
   firebase.js     inisialisasi Firebase dari env
+public/img/
+  logo-biber.jpg       logo persegi (JPG berlatar merah, 150×150) untuk layar masuk
+  logo-biber-wide.jpg  logo lebar (150×76) untuk panel merah di desktop
+  logo-b.jpg           potongan huruf "B" 40×40 untuk ikon sidebar
 ```
 
 Collection Firestore: `barang`, `transaksi`, `pergerakanStok`,

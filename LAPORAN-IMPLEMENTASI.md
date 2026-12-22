@@ -307,6 +307,45 @@ build lokal):
   Biaya Operasional, Laporan Keuangan, Pengguna) di lebar 360px:
   `scrollWidth` = 360, tidak ada scroll horizontal.
 
+## Tampilan halaman masuk dengan logo (22 Des 2026)
+
+- Aset di `public/img/` (semua dari JPG sumber, latar merah dibiarkan apa
+  adanya, tanpa PNG transparan):
+  - `logo-biber.jpg` — dari `logobiber2.jpg`, 150×150 (ukuran asli, tidak
+    diperbesar; batas 600px tidak terlampaui), JPEG progresif 7,1 KB.
+  - `logo-biber-wide.jpg` — dari `logobiber.jpg`, 150×76: bilah hitam
+    letterbox ekspor (37px atas/bawah) dipangkas; latar merah logo tidak
+    disentuh. JPEG progresif 5,8 KB.
+  - `logo-b.jpg` — potongan huruf "B" dari `logobiber2.jpg` tepat 40×40
+    (tanpa penskalaan), latar merah diambil dari median piksel merah gambar.
+- `Login.jsx`: emoji 🏪 dihapus; di atas form ada logo persegi 96px
+  (`border-radius: 16px` = rounded-2xl) dengan bayangan lembut
+  `0 10px 22px rgba(0,0,0,.16)`.
+- Desktop: kartu dua kolom 960px (480/480) — kiri form, kanan panel merah
+  `#D32F2F` berisi logo lebar (ditampilkan 150px, ukuran asli), slogan
+  "Kelola kantin lebih mudah", dan 3 poin: Kasir cepat, Stok terpantau,
+  Laporan otomatis.
+- HP (< 768px): panel kanan `display: none`, kartu satu kolom maks 400px.
+- Sidebar: `brandmark` diganti `<img src="/img/logo-b.jpg">` 40×40
+  (`border-radius: 12px`), menggantikan kotak oranye berisi huruf "B".
+- Warna tombol (`#d68c55`), tautan, dan sidebar aplikasi tidak diubah; tidak
+  ada library baru (ikon centang memakai `lucide-react` yang sudah dipakai).
+
+Bukti uji (build lokal + produksi `https://biber-food.web.app`):
+- 360px: kartu 328×501 satu kolom, panel 0px (`display: none`), logo 96×96
+  radius 16px + bayangan, emoji tidak ada, `scrollWidth` 360 = viewport.
+- 1440px: kartu 960×521, kolom `480px 480px`, panel 480px dengan latar
+  `rgb(211, 47, 47)`, logo lebar tampil 150×76 (natural 150×76, tidak
+  diperbesar).
+- 767px: panel `display: none` (kartu 400px); 768px: panel tampil 368px
+  (dua kolom 368/368). Batas 768px berfungsi.
+- Mode Daftar dan Lupa kata sandi tetap memakai logo yang sama; di mode Lupa
+  hanya ada input email + tombol Kirim tautan, tanpa error.
+- Sidebar: `<img>` 40×40, natural 40×40 (tanpa upscale), radius 12px; di
+  sidebar ringkas 900px (lebar 70px) ikon tetap 40×40.
+- Ketiga file gambar di produksi dijawab HTTP 200 dengan ukuran 7.080,
+  5.759, dan 1.499 byte.
+
 ## Yang belum diuji (butuh akun/data/perangkat nyata)
 
 - Isian form login dengan klik manual (kredensial sudah diverifikasi lewat
