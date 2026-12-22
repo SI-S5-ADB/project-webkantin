@@ -604,6 +604,54 @@ Bukti uji:
   dan di atas bilah keranjang (z 50); `elementFromPoint` di tengah video
   mengembalikan elemen video, bukan form.
 
+## Hamburger / drawer sidebar di HP (22 Des 2026)
+
+**Penyebab bug (bukan overlay yang menutupi):** tombol menu di header adalah
+`<div className="mobile-menu"><Menu /></div>` — tanpa `onClick` sama sekali,
+ukurannya hanya 24×28 px (ikon 24px), dan pada lebar ≤700px sidebar disembunyikan
+(`.sidebar{display:none}`) sehingga tidak ada cara membuka navigasi di HP.
+
+Bukti pada build produksi sebelum perbaikan (360px, sesi admin):
+- `elementFromPoint` di tengah ikon = SVG di dalam `.mobile-menu` sendiri →
+  tidak ada elemen lain (overlay/panel/header) yang menutupi; `pointer-events: auto`.
+- Props React elemen itu tanpa `onClick`; `.sidebar` = `display:none`, lebar 0.
+- Tap nyata pada koordinat (28, 38) tidak mengubah apa pun: sidebar tetap
+  `display:none`, tidak ada backdrop.
+
+**Perbaikan:**
+- Tombol jadi `<button type="button" className="mobile-menu">` dengan
+  `onClick={() => setDrawer(v => !v)}`, `aria-label`/`aria-expanded`, ukuran
+  44×44 px, `z-index:96` (di atas overlay), `touch-action:manipulation`.
+- Sidebar di ≤767.98px jadi drawer: `position:fixed`, `translateX(-100%)`,
+  `visibility:hidden`, `z-index:90`, terbuka lewat kelas `.buka`. Breakpoint
+  burger/lipat sidebar dipisah: `(min-width:768px) and (max-width:1000px)` tetap
+  ikon 70px, `≤767.98px` drawer dengan teks penuh.
+- `{drawer && <div className="drawer-back">}` (z-index 85) hanya dirender saat
+  terbuka; tap di overlay menutup drawer. Overlay yang tidak aktif tidak ada di
+  DOM, jadi tidak mungkin menelan ketukan.
+- Drawer berisi tombol tutup `.drawer-x` (40×40), dan drawer tertutup saat:
+  menu nav diklik, Pengaturan/Keluar diklik, ganti halaman (`useEffect` on
+  `view`), tombol Escape, tap overlay, atau tombol burger ditekan lagi.
+- `body{overflow:hidden}` selama drawer terbuka (dikembalikan saat ditutup).
+- Efek samping yang diperbaiki: di 701–767px teks menu kini tampil di drawer
+  (sebelumnya ikon saja dan tanpa cara membuka).
+
+**Uji (emulator, sesi admin):**
+- 360px: tombol 44×44 z 96; drawer 300×740 di x=0, z 90, backdrop z 85,
+  `body overflow hidden`; tap burger lagi menutup; tap backdrop menutup dan
+  overlay hilang; klik "Kasir" menutup drawer dan halaman Kasir muncul;
+  lonceng membuka panel (top 84, lebar 336, di dalam viewport); "Keluar" di
+  drawer bisa diketuk dan kembali ke halaman masuk.
+- 390px: sama, drawer 300px, `scrollWidth` 390 (tanpa scroll horizontal), item
+  menu tinggi 43px dan teks tidak terpotong; backdrop menutup.
+- 767px: burger tampil; 768/1000px: sidebar ikon 70px tanpa burger;
+  1280px: sidebar 258px penuh — tidak ada scroll horizontal di semua lebar.
+
+**Cache:** aset build sudah ber-hash (`assets/index-<hash>.js`), dan
+`firebase.json` memberi `index.html` + `/` `Cache-Control: no-cache` sedangkan
+`/assets/**` `public, max-age=31536000, immutable` (diverifikasi dengan
+`curl -I` di produksi), jadi HP tidak memakai bundle lama.
+
 ## Yang belum diuji (butuh akun/data/perangkat nyata)
 
 - Isian form login dengan klik manual (kredensial sudah diverifikasi lewat
