@@ -6,7 +6,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { collection, getDocs, limit, query, where } from 'firebase/firestore'
-import { db } from './firebase'
+import { db } from './db'
 
 const stokDari = p => p.stock ?? p.stok ?? 0
 const minDari = p => p.min ?? p.batasMinimal ?? 0

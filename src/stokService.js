@@ -1,4 +1,4 @@
-import { db } from './firebase'
+import { db } from './db'
 import { collection, doc, runTransaction, increment, serverTimestamp } from 'firebase/firestore'
 import { getAuth } from 'firebase/auth'
 

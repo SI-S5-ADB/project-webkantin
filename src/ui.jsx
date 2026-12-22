@@ -1,0 +1,69 @@
+// Helper bersama yang dipakai App dan halaman-halaman (dimuat sekali).
+import { useState } from 'react'
+import { AlertTriangle, ArrowUpRight, X } from 'lucide-react'
+
+export const format = n =>
+  new Intl.NumberFormat('id-ID', {
+    style: 'currency',
+    currency: 'IDR',
+    maximumFractionDigits: 0,
+  }).format(n)
+
+// Foto produk: file di public/img/produk/<kode>.webp. Kalau tidak ada, tampilkan emoji.
+export function Foto({ id, icon, nama }) {
+  const [gagal, setGagal] = useState(false)
+  if (!id || gagal) return icon
+  return (
+    <img
+      src={`/img/produk/${id}.webp`}
+      alt={nama || ''}
+      loading="lazy"
+      onError={() => setGagal(true)}
+      style={{
+        position: 'absolute',
+        inset: 0,
+        width: '100%',
+        height: '100%',
+        objectFit: 'contain',
+        background: '#fff',
+        borderRadius: 'inherit',
+      }}
+    />
+  )
+}
+
+export function Modal({ title, close, children }) {
+  return (
+    <div className="modal-back">
+      <div className="modal">
+        <button className="modal-x" onClick={close}>
+          <X />
+        </button>
+        <h2>{title}</h2>
+        {children}
+      </div>
+    </div>
+  )
+}
+
+export const dibanding = (a, b) =>
+  b > 0
+    ? `${a >= b ? '+' : '−'}${Math.abs(((a - b) / b) * 100).toFixed(1).replace('.', ',')}% dari kemarin`
+    : 'Belum ada data kemarin'
+
+export const persen = (a, b) => (b > 0 ? ((a / b) * 100).toFixed(1).replace('.', ',') : '0')
+
+export function Stat({ icon, label, value, delta, tone = '' }) {
+  return (
+    <div className={'stat ' + tone}>
+      <div className="stat-icon">{icon}</div>
+      <div>
+        <p>{label}</p>
+        <h2>{value}</h2>
+        <span>
+          {tone === 'orange' ? <AlertTriangle size={13} /> : <ArrowUpRight size={13} />} {delta}
+        </span>
+      </div>
+    </div>
+  )
+}

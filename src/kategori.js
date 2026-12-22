@@ -4,7 +4,7 @@
 
 import { useEffect, useState } from 'react'
 import { doc, getDoc } from 'firebase/firestore'
-import { db } from './firebase'
+import { db } from './db'
 
 export const KATEGORI_BAWAAN = [
   'Makanan',

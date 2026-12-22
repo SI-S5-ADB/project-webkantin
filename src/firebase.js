@@ -1,6 +1,8 @@
 import { initializeApp } from 'firebase/app'
 import { getAuth } from 'firebase/auth'
-import { getFirestore } from 'firebase/firestore'
+
+// Inisialisasi Firebase + Auth saja. Firestore ada di './db' supaya halaman
+// login tidak perlu mengunduh SDK Firestore (462 kB) sebelum masuk.
 
 // Ganti nilai di bawah dengan kredensial Firebase project Anda.
 const firebaseConfig = {
@@ -15,4 +17,3 @@ const firebaseConfig = {
 export const isFirebaseConfigured = Boolean(firebaseConfig.apiKey && firebaseConfig.projectId)
 export const app = isFirebaseConfigured ? initializeApp(firebaseConfig) : null
 export const auth = app ? getAuth(app) : null
-export const db = app ? getFirestore(app) : null

@@ -1,16 +1,21 @@
 import { useState } from 'react'
 import {
   createUserWithEmailAndPassword,
-  getAuth,
-  GoogleAuthProvider,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
-  signInWithPopup,
-  signInWithRedirect,
   updateProfile,
 } from 'firebase/auth'
 import { Check, Eye, EyeOff } from 'lucide-react'
-import { daftarkanPengguna } from './stokService'
+import { auth } from './firebase'
+
+// GoogleAuthProvider + signInWithPopup/Redirect diambil dari modul firebase/auth
+// yang sudah dimuat untuk form email. Referensinya disiapkan sekali di sini
+// supaya klik tombol Google tetap memanggil signInWithPopup tanpa await lebih
+// dulu (syarat agar browser tidak memblokir popup).
+let modAuth = null
+import('firebase/auth').then(m => {
+  modAuth = m
+})
 
 const pesanError = code => {
   switch (code) {
@@ -63,6 +68,9 @@ export async function catatPenggunaGoogle(u) {
   if (!u) return
   const nama = u.displayName || (u.email || '').split('@')[0]
   try {
+    // stokService (dan Firestore) baru diambil saat benar-benar menulis,
+    // supaya halaman login tidak memuat Firestore.
+    const { daftarkanPengguna } = await import('./stokService')
     await daftarkanPengguna({ uid: u.uid, email: u.email || '', nama })
   } catch (err) {
     console.error('Gagal mencatat pengguna Google:', err)
@@ -134,7 +142,7 @@ export default function Login({ galatAwal = '' }) {
     setInfo('')
     setLoading(true)
     try {
-      await signInWithEmailAndPassword(getAuth(), email.trim(), password)
+      await signInWithEmailAndPassword(auth, email.trim(), password)
       // berhasil: onAuthStateChanged di main.jsx otomatis menampilkan aplikasi
     } catch (err) {
       setError(pesanError(err.code))
@@ -149,19 +157,22 @@ export default function Login({ galatAwal = '' }) {
     setError('')
     setInfo('')
     setLoading(true)
-    const provider = new GoogleAuthProvider()
+    // Modul auth sudah dimuat halaman ini (form email); kalau belum siap,
+    // ambil sekarang. Tidak ada await lain sebelum signInWithPopup.
+    const lib = modAuth || (await import('firebase/auth'))
+    const provider = new lib.GoogleAuthProvider()
     provider.setCustomParameters({ prompt: 'select_account' })
     try {
       // Wajib: signInWithPopup dipanggil langsung dari handler klik, tanpa await
       // sebelumnya, agar browser masih menganggapnya tindakan pengguna.
-      const cred = await signInWithPopup(getAuth(), provider)
+      const cred = await lib.signInWithPopup(auth, provider)
       await catatPenggunaGoogle(cred.user)
     } catch (err) {
       if (err.code === 'auth/popup-blocked') {
         // Popup diblokir: lanjutkan dengan alur redirect halaman penuh.
         setInfo('Jendela masuk Google diblokir browser. Mengalihkan ke halaman masuk Google…')
         try {
-          await signInWithRedirect(getAuth(), provider)
+          await lib.signInWithRedirect(auth, provider)
           return
         } catch (err2) {
           setInfo('')
@@ -184,9 +195,11 @@ export default function Login({ galatAwal = '' }) {
     if (password.length < 6) return setError('Kata sandi minimal 6 karakter')
     setLoading(true)
     try {
-      const cred = await createUserWithEmailAndPassword(getAuth(), email.trim(), password)
+      const cred = await createUserWithEmailAndPassword(auth, email.trim(), password)
       await updateProfile(cred.user, { displayName: bersih })
       // Dokumen users/{uid} berperan "menunggu": belum bisa membuka menu apa pun.
+      // stokService diambil saat mendaftar saja (bukan saat halaman dimuat).
+      const { daftarkanPengguna } = await import('./stokService')
       await daftarkanPengguna({ uid: cred.user.uid, email: cred.user.email || email.trim(), nama: bersih })
     } catch (err) {
       // Akun sudah terbuat tapi dokumen peran gagal: usePeran akan membuatnya lagi.
@@ -201,7 +214,7 @@ export default function Login({ galatAwal = '' }) {
     setInfo('')
     setLoading(true)
     try {
-      await sendPasswordResetEmail(getAuth(), email.trim())
+      await sendPasswordResetEmail(auth, email.trim())
       setInfo(`Tautan atur ulang kata sandi dikirim ke ${email.trim()}. Periksa kotak masuk dan spam.`)
     } catch (err) {
       setError(pesanError(err.code))
@@ -229,6 +242,7 @@ export default function Login({ galatAwal = '' }) {
               src="/img/logo-biber.jpg"
               width="96"
               height="96"
+              fetchPriority="high"
               alt="Logo Biber Food & Drink"
             />
             <h2 style={{ margin: '6px 0 0' }}>Biber Food & Drink</h2>

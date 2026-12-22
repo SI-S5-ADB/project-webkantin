@@ -4,7 +4,7 @@
 
 import { useEffect, useState } from 'react'
 import { collection, getDocs, orderBy, query, where } from 'firebase/firestore'
-import { db } from './firebase'
+import { db } from './db'
 import { kunciTanggal } from './laporan'
 
 // Daftar pengeluaran sejak tanggal `dari` (urut tanggal terbaru)

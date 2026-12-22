@@ -147,7 +147,7 @@ export function unduhCsv(docs, namaFile) {
 // ---- HOOK (pengambilan data dari Firestore) ----
 import { useEffect, useState } from 'react'
 import { collection, getDocs, limit, orderBy, query, Timestamp, where } from 'firebase/firestore'
-import { db } from './firebase'
+import { db } from './db'
 
 function useAmbil(buatQuery, kunci, petakan) {
   const [state, setState] = useState({ data: [], loading: true, error: '' })

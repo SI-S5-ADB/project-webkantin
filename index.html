@@ -8,6 +8,13 @@
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
     <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+
+    <!-- Font di-host sendiri (public/fonts), diambil lebih awal -->
+    <link rel="preload" as="font" type="font/woff2" href="/fonts/dm-sans-latin.woff2" crossorigin />
+    <link rel="preload" as="font" type="font/woff2" href="/fonts/plus-jakarta-sans-latin.woff2" crossorigin />
+
+    <!-- Logo login adalah elemen LCP: ambil lebih awal -->
+    <link rel="preload" as="image" href="/img/logo-biber.jpg" fetchpriority="high" />
   </head>
   <body>
     <div id="root"></div>
