@@ -15,7 +15,7 @@ export default function Sidebar({
   masuk,
   namaTampil,
   role,
-  bukaProfil,
+  kePengaturan,
 }) {
   return (
     <aside className={'sidebar' + (drawer ? ' buka' : '')}>
@@ -64,7 +64,7 @@ export default function Sidebar({
       <div className="sidebar-bottom">
         <button
           onClick={() => {
-            bukaProfil()
+            kePengaturan()
             tutupDrawer()
           }}
         >
@@ -78,7 +78,7 @@ export default function Sidebar({
         >
           <LogOut size={19} /> Keluar
         </button>
-        <div className="profile" style={{ cursor: 'pointer' }} onClick={bukaProfil}>
+        <div className="profile" style={{ cursor: 'pointer' }} onClick={kePengaturan}>
           <div className="avatar">{inisial(namaTampil)}</div>
           <div>
             <b>{namaTampil}</b>

@@ -204,3 +204,33 @@ header h1{font-size:18px;font-weight:600;letter-spacing:-.3px;white-space:nowrap
 /* Daftar bertahap (Kasir & Data Barang): tombol "Muat lebih banyak" */
 .daftar-lagi{display:flex;justify-content:center;padding:14px 0 2px}
 .daftar-lagi .ghost{padding:9px 14px;border-radius:9px}
+
+/* Halaman Pengaturan: tab AKUN / TOKO */
+.pengaturan-kepala{margin:0 0 16px}
+.pengaturan-kepala h2{font-size:18px}
+.pengaturan-kepala p{margin:4px 0 0;color:var(--muted);font-size:12px}
+.pengaturan-tab{display:flex;gap:6px;margin-bottom:16px;border-bottom:1px solid var(--line);padding-bottom:2px}
+.pengaturan-tab button{display:flex;align-items:center;gap:6px;padding:9px 14px;font-size:13px;font-weight:600;
+  color:var(--muted);border-radius:9px 9px 0 0;border-bottom:2px solid transparent;margin-bottom:-2px}
+.pengaturan-tab button:hover{color:var(--ink);background:#f6f7f4}
+.pengaturan-tab button.aktif{color:var(--merah-tua);border-bottom-color:var(--merah);background:var(--merah-lembut)}
+.pengaturan-isi{display:grid;gap:14px;max-width:720px}
+.pengaturan-isi .form-card{padding:20px}
+.pengaturan-isi h3{font-size:15px;margin-bottom:4px}
+.pengaturan-isi form{display:grid;gap:12px}
+.pengaturan-isi label{font-size:11px;font-weight:bold;display:block}
+.pengaturan-isi input,.pengaturan-isi textarea{display:block;width:100%;border:1px solid var(--line);border-radius:8px;
+  padding:9px;margin-top:6px;background:#fff;font:inherit;outline-color:var(--merah)}
+.pengaturan-isi textarea{resize:vertical;min-height:64px}
+.pengaturan-isi .primary{margin-top:4px;justify-content:center}
+.pengaturan-note{margin:0 0 12px;color:var(--muted);font-size:12px;line-height:1.45}
+.pengaturan-galat{margin:0;color:var(--peringatan);font-size:12px;background:var(--peringatan-bg);border-radius:8px;padding:9px 11px}
+.pengaturan-cek{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:600;margin-top:12px}
+.pengaturan-cek input{width:auto;margin:0}
+.pengaturan-suara{display:flex;align-items:center;gap:7px}
+@media(max-width:639.98px){
+  .pengaturan-tab{overflow-x:auto;flex-wrap:nowrap}
+  .pengaturan-tab button{white-space:nowrap;padding:8px 11px;font-size:12px}
+  .pengaturan-isi .form-card{padding:16px}
+  .pengaturan-kepala h2{font-size:16px}
+}

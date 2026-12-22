@@ -26,9 +26,9 @@ export const LABEL_PERAN = {
 // memblokir view terlarang (bukan hanya menyembunyikan tombol).
 // "menunggu" sengaja tidak punya menu: hanya halaman tunggu persetujuan.
 export const IZIN_MENU = {
-  operator: ['dashboard', 'pos', 'products', 'incoming', 'opname', 'expenses'],
-  kasir: ['dashboard', 'pos'],
-  admin: ['dashboard', 'pos', 'products', 'incoming', 'opname', 'expenses', 'reports', 'users'],
+  operator: ['dashboard', 'pos', 'products', 'incoming', 'opname', 'expenses', 'pengaturan'],
+  kasir: ['dashboard', 'pos', 'pengaturan'],
+  admin: ['dashboard', 'pos', 'products', 'incoming', 'opname', 'expenses', 'reports', 'users', 'pengaturan'],
   menunggu: [],
 }
 

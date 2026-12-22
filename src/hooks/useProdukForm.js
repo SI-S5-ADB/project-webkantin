@@ -4,7 +4,7 @@ import { useCallback, useState } from 'react'
 import { getCategoryMeta, useKategori, validasiKategori } from '../kategori'
 import { simpanBarangBaru, simpanEditBarang, simpanKategoriBaru } from '../stokService'
 
-const FORM_KOSONG = {
+const formKosong = minStandar => ({
   name: '',
   category: 'Makanan',
   buy: '',
@@ -13,22 +13,23 @@ const FORM_KOSONG = {
   min: '',
   unit: 'pcs',
   barcode: '',
-}
+  ...(minStandar === '' || minStandar === undefined || minStandar === null ? {} : { min: String(minStandar) }),
+})
 
-export function useProdukForm({ products, setProducts, notify }) {
+export function useProdukForm({ products, setProducts, notify, minStandar = '' }) {
   const kategori = useKategori()
   const [show, setShow] = useState(false)
   const [edit, setEdit] = useState(null)
   const [duplikat, setDuplikat] = useState(null)
   const [kategoriBaru, setKategoriBaru] = useState('')
-  const [form, setForm] = useState(FORM_KOSONG)
+  const [form, setForm] = useState(() => formKosong(minStandar))
 
   const bukaTambah = useCallback(() => {
     setEdit(null)
     setDuplikat(null)
-    setForm(FORM_KOSONG)
+    setForm(formKosong(minStandar))
     setShow(true)
-  }, [])
+  }, [minStandar])
 
   // REV-002: modal edit terisi data lama; simpan menimpa dokumen barang/{kode} yang sama
   const bukaEdit = useCallback(p => {

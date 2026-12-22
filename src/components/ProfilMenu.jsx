@@ -5,7 +5,7 @@ import { auth } from '../firebase'
 import { LABEL_PERAN } from '../peran'
 import { inisial } from '../nav'
 
-export default function ProfilMenu({ buka, setBuka, peran, role, namaTampil, bukaProfil }) {
+export default function ProfilMenu({ buka, setBuka, peran, role, namaTampil, kePengaturan }) {
   return (
     <div className="profil-wrap">
       <button
@@ -28,7 +28,7 @@ export default function ProfilMenu({ buka, setBuka, peran, role, namaTampil, buk
             type="button"
             onClick={() => {
               setBuka(false)
-              bukaProfil()
+              kePengaturan()
             }}
           >
             <Settings size={15} /> Pengaturan

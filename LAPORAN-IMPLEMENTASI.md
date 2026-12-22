@@ -866,6 +866,65 @@ Bukti uji: Kasir 24 kartu (DOM 404), "Muat lebih banyak (112 lagi)" → 48 → 7
 klik kartu tetap menambah keranjang (toast "Stok barang sudah habis" saat stok 0);
 modal edit tetap terisi; 0 error konsol.
 
+## Halaman Pengaturan: Akun & Toko (22 Des 2026)
+
+**Halaman baru** `src/pages/pengaturan.jsx` (dua tab) — dibuka dari tombol
+**Pengaturan** di sidebar/drawer dan menu profil header. Modal profil lama
+(`components/ProfilModal.jsx`) dihapus karena isinya pindah ke tab Akun.
+`IZIN_MENU` kini memuat `pengaturan` untuk operator, kasir, dan admin;
+judul header memakai `semuaHalaman` (nav + pengaturan).
+
+**Tab Akun (semua peran)** — `components/pengaturan/AkunTab.jsx`
+- Edit profil: nama tampilan (wajib, maks 40) + email read-only;
+  `updateProfile` lalu toast "Nama tampilan tersimpan".
+- Ganti kata sandi: kata sandi lama → `reauthenticateWithCredential`
+  (`EmailAuthProvider`), lalu `updatePassword`. Validasi: lama wajib, baru
+  min 6 karakter, ulangan harus sama, baru ≠ lama. Pesan galat bahasa
+  Indonesia (termasuk "Kata sandi lama salah", `too-many-requests`,
+  `weak-password`, `requires-recent-login`). Akun Google: keterangan
+  "Masuk lewat Google…" dan form disembunyikan.
+- Suara notifikasi: tombol aktif/bisu memakai `useSuara` yang sudah ada
+  (localStorage `biber.suara.bisu`).
+
+**Tab Toko (khusus admin)** — `components/pengaturan/TokoTab.jsx`
+- Info toko (nama wajib maks 60, alamat, telepon divalidasi 5–20 karakter
+  angka/spasi/+/-/kurung), struk (teks footer, checkbox tampilkan logo),
+  batas stok minimum standar (angka 0–9999).
+- Disimpan ke `pengaturan/toko` lewat `simpanPengaturanToko()` di
+  `stokService.js` (setDoc merge + `updatedAt`).
+- Tab **Toko** hanya dirender untuk admin (`bolehToko = role === 'admin'` di
+  halaman, `{bolehToko && <button…>}` dan cabang render) — peran lain tidak
+  melihat tab maupun form.
+- Nilai `batasMinimalStandar` dipakai sebagai isi awal kolom "Batas minimum"
+  saat menambah barang baru (`useProdukForm` menerima `minStandar`).
+
+**Firestore rules** — wildcard `pengaturan/{dokumen}` dipecah:
+`pengaturan/kategori` tetap (baca staf, tulis operator+admin) dan
+`pengaturan/toko` baru: **baca semua yang login, tulis hanya admin**.
+Aturan lain tidak disentuh. Terverifikasi lewat REST dengan token tiap peran:
+admin tulis 200 · kasir baca 200 / tulis 403 · operator baca 200 / tulis 403 ·
+tanpa login 401 · `pengaturan/kategori` tetap terbaca (404 = dokumen kosong).
+
+Bukti uji (akun uji email+sandi sementara, dihapus setelah uji):
+- Login form → Pengaturan lewat tombol sidebar: tab Akun/Toko, 3 kartu Akun,
+  form sandi tampil untuk akun password.
+- Simpan nama → toast "Nama tampilan tersimpan" + nama sidebar berubah.
+- Sandi: ulangan beda → "Ulangi kata sandi baru dengan sama"; lama salah →
+  "Kata sandi lama salah"; benar → "Kata sandi berhasil diganti", field
+  dikosongkan, dan login dengan sandi baru berhasil (sandi lama ditolak).
+- Suara: tombol "Ketuk untuk mengaktifkan suara" → "Suara aktif — bisukan".
+- Toko: simpan tanpa nama → "Nama toko wajib diisi"; telepon "abc" ditolak
+  (pesan format); simpan valid → toast "Pengaturan toko tersimpan" dan dokumen
+  `pengaturan/toko` berisi nama/telepon/alamat/strukFooter/tampilkanLogo/
+  batasMinimalStandar/updatedAt. "Batas minimum" di form barang baru terisi 5.
+- Render guard: akun peran kasir → halaman Pengaturan hanya tab **Akun**,
+  tanpa tab/form Toko; menu kasir tetap Dashboard + Kasir.
+- Layout: 360px (isi 324px, tanpa scroll horizontal, tab & tombol di dalam
+  layar) dan 1280px; tab bisa digulir mendatar di HP.
+- Data uji dikembalikan: `pengaturan/toko` = nama "Biber Food & Drink",
+  alamat/telepon/footer kosong, logo tampil, batas standar 0; akun Auth uji
+  dan dokumen `users/{uid}`-nya dihapus.
+
 ## Yang belum diuji (butuh akun/data/perangkat nyata)
 
 - Isian form login dengan klik manual (kredensial sudah diverifikasi lewat

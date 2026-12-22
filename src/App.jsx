@@ -5,12 +5,11 @@ import { MENUNGGU, boleh, usePeran, useDaftarPengguna } from './peran'
 import { useBarangMasukMenunggu, usePengawasNotif } from './notifikasi'
 import { useSuara } from './suara'
 import { kunciTanggal } from './laporan'
-import { nav } from './nav'
+import { semuaHalaman } from './nav'
 import Header from './components/Header'
 import Sidebar from './components/Sidebar'
 import Halaman from './components/Halaman'
 import MenungguPersetujuan from './components/MenungguPersetujuan'
-import ProfilModal from './components/ProfilModal'
 import Toast from './components/Toast'
 import { useProduk } from './hooks/useProduk'
 import { useKeranjang } from './hooks/useKeranjang'
@@ -20,7 +19,6 @@ import { useJam, useDrawer, useTanggal, useMenuProfil, usePeranAkses, useNamaTam
 export default function App({ user }) {
   const [view, setView] = useState('dashboard')
   const [search, setSearch] = useState('')
-  const [editProfil, setEditProfil] = useState(false)
 
   // Peran dari akun login (users/{uid}), bukan dropdown manual
   const peran = usePeran(user)
@@ -53,7 +51,7 @@ export default function App({ user }) {
   const bukanHariIni = kunciTanggal(tanggal) !== kunciTanggal(now)
   const labelTanggal = tanggal.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })
   const hariTanggal = tanggal.toLocaleDateString('id-ID', { weekday: 'long' })
-  const judulHalaman = nav.find(x => x.id === view)?.text || 'Dashboard'
+  const judulHalaman = semuaHalaman.find(x => x.id === view)?.text || 'Dashboard'
 
   // Akun menunggu persetujuan: tidak ada menu sama sekali, hanya halaman tunggu.
   if (peran.loading) return <div style={{ padding: 24, color: '#666' }}>Memuat peran akun...</div>
@@ -79,7 +77,7 @@ export default function App({ user }) {
         masuk={masuk}
         namaTampil={namaTampil}
         role={role}
-        bukaProfil={() => setEditProfil(true)}
+        kePengaturan={() => setView('pengaturan')}
       />
       {drawer && <div className="drawer-back" onClick={() => setDrawer(false)} aria-hidden="true" />}
       <main>
@@ -108,7 +106,7 @@ export default function App({ user }) {
           suara={suara}
           menuProfil={menuProfil}
           setMenuProfil={setMenuProfil}
-          bukaProfil={() => setEditProfil(true)}
+          kePengaturan={() => setView('pengaturan')}
         />
         <Halaman
           view={view}
@@ -130,17 +128,11 @@ export default function App({ user }) {
           tanggal={tanggal}
           daftarPengguna={daftarPengguna}
           user={user}
+          namaTampil={namaTampil}
+          setProfilNama={setProfilNama}
+          suara={suara}
         />
       </main>
-      {editProfil && (
-        <ProfilModal
-          namaAwal={namaTampil}
-          email={user.email || ''}
-          close={() => setEditProfil(false)}
-          onSaved={setProfilNama}
-          notify={notify}
-        />
-      )}
       {toast && <Toast pesan={toast} />}
     </div>
   )

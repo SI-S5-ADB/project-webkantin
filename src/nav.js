@@ -8,6 +8,7 @@ import {
   Boxes,
   WalletCards,
   UsersRound,
+  Settings,
 } from 'lucide-react'
 
 export const nav = [
@@ -20,6 +21,12 @@ export const nav = [
   { id: 'reports', text: 'Laporan Keuangan', icon: BarChart3 },
   { id: 'users', text: 'Pengguna', icon: UsersRound },
 ]
+
+// Halaman yang tidak tampil di daftar menu utama (dibuka dari tombol Pengaturan)
+export const pengaturanMenu = { id: 'pengaturan', text: 'Pengaturan', icon: Settings }
+
+// Semua halaman yang punya judul di header (menu utama + pengaturan)
+export const semuaHalaman = [...nav, pengaturanMenu]
 
 export const sapaan = d => {
   const h = d.getHours()

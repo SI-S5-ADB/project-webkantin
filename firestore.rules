@@ -64,9 +64,14 @@ service cloud.firestore {
       allow delete: if admin();
     }
     // REV-006: daftar kategori tambahan (pengaturan/kategori)
-    match /pengaturan/{dokumen} {
+    match /pengaturan/kategori {
       allow read: if staf();
       allow write: if masuk() && peranSaya() in ['operator', 'admin'];
+    }
+    // Pengaturan toko: dibaca semua peran yang login, hanya admin yang menulis
+    match /pengaturan/toko {
+      allow read: if masuk();
+      allow write: if admin();
     }
   }
 }

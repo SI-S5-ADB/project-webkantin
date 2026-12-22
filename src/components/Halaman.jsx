@@ -11,6 +11,7 @@ const Opname = lazy(() => import('../pages/opname'))
 const Expenses = lazy(() => import('../pages/expenses'))
 const Reports = lazy(() => import('../pages/reports'))
 const Pengguna = lazy(() => import('../pages/users'))
+const Pengaturan = lazy(() => import('../pages/pengaturan'))
 
 export default function Halaman({
   view,
@@ -32,6 +33,9 @@ export default function Halaman({
   tanggal,
   daftarPengguna,
   user,
+  namaTampil,
+  setProfilNama,
+  suara,
 }) {
   return (
     <>
@@ -66,6 +70,16 @@ export default function Halaman({
         {view === 'reports' && boleh(role, 'reports') && <Reports />}
         {view === 'users' && boleh(role, 'users') && (
           <Pengguna notify={notify} saya={user.uid} daftar={daftarPengguna} />
+        )}
+        {view === 'pengaturan' && boleh(role, 'pengaturan') && (
+          <Pengaturan
+            user={user}
+            role={role}
+            namaAwal={namaTampil}
+            setNama={setProfilNama}
+            notify={notify}
+            suara={suara}
+          />
         )}
       </Suspense>
     </>

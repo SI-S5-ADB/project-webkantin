@@ -4,6 +4,7 @@ import { Plus, Search } from 'lucide-react'
 import ProductTable from '../components/ProductTable'
 import ProductForm from '../components/ProductForm'
 import { useProdukForm } from '../hooks/useProdukForm'
+import { useToko } from '../hooks/usePengaturan'
 
 // Kamera (dan pustaka pemindainya) baru dimuat saat tombol scan diklik.
 const ScanKamera = lazy(() => import('../ScanKamera'))
@@ -11,7 +12,9 @@ const ScanKamera = lazy(() => import('../ScanKamera'))
 export default function Products({ products, setProducts, notify }) {
   const [query, setQuery] = useState('')
   const [scan, setScan] = useState(false)
-  const f = useProdukForm({ products, setProducts, notify })
+  const toko = useToko()
+  const minStandar = toko.data.batasMinimalStandar ?? ''
+  const f = useProdukForm({ products, setProducts, notify, minStandar })
 
   return (
     <section className="content">

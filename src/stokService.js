@@ -1,5 +1,5 @@
 import { db } from './db'
-import { collection, doc, runTransaction, increment, serverTimestamp } from 'firebase/firestore'
+import { collection, doc, runTransaction, increment, serverTimestamp, setDoc } from 'firebase/firestore'
 import { getAuth } from 'firebase/auth'
 
 const pad = n => String(n).padStart(2, '0')
@@ -139,6 +139,15 @@ export async function simpanBarangBaru(b) {
 
 // Tambah kategori sendiri (REV-006): disimpan di pengaturan/kategori agar
 // kategori yang sama tersedia di semua perangkat.
+// Pengaturan toko (pengaturan/toko): hanya admin yang boleh menulis (rules).
+export async function simpanPengaturanToko(data) {
+  await setDoc(
+    doc(db, 'pengaturan', 'toko'),
+    { ...data, updatedAt: serverTimestamp() },
+    { merge: true }
+  )
+}
+
 export async function simpanKategoriBaru(nama) {
   await tulis(async tx => {
     const ref = doc(db, 'pengaturan', 'kategori')

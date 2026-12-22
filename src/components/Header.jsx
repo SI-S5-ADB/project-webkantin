@@ -34,7 +34,7 @@ export default function Header({
   suara,
   menuProfil,
   setMenuProfil,
-  bukaProfil,
+  kePengaturan,
 }) {
   return (
     <header>
@@ -103,7 +103,7 @@ export default function Header({
           peran={peran}
           role={role}
           namaTampil={namaTampil}
-          bukaProfil={bukaProfil}
+          kePengaturan={kePengaturan}
         />
       </div>
     </header>
