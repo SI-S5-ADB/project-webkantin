@@ -10,7 +10,7 @@ export default function LoginKepala({ judul, subjudul }) {
         fetchPriority="high"
         alt="Logo Biber Food & Drink"
       />
-      <h2 style={{ margin: '6px 0 0' }}>Biber Food & Drink</h2>
+      <h1 style={{ margin: '6px 0 0', fontSize: 17, fontWeight: 700, letterSpacing: '-.2px' }}>Biber Food & Drink</h1>
       <p style={{ margin: '4px 0 0', color: 'var(--muted)' }}>{judul}</p>
       {subjudul && <p style={{ margin: '6px 0 0', color: 'var(--muted)', fontSize: 13 }}>{subjudul}</p>}
     </div>

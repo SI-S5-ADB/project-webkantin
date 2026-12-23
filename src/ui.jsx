@@ -67,10 +67,11 @@ export const persen = (a, b) => (b > 0 ? ((a / b) * 100).toFixed(1).replace('.',
 export function Stat({ icon, label, value, delta, tone = '' }) {
   return (
     <div className={'stat ' + tone}>
-      <div className="stat-icon">{icon}</div>
+      <div className="stat-icon" aria-hidden="true">{icon}</div>
       <div>
         <p>{label}</p>
-        <h2>{value}</h2>
+        {/* Nilai bukan heading: kartu statistik dibaca sebagai label + nilai. */}
+        <p className="stat-value">{value}</p>
         <span>
           {tone === 'orange' ? <AlertTriangle size={13} /> : <ArrowUpRight size={13} />} {delta}
         </span>

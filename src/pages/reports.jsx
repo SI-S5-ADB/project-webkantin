@@ -172,14 +172,15 @@ export default function Reports({ role, namaTampil, daftarPengguna }) {
           />
         </div>
         <table>
+          <caption className="sr-only">Transaksi terbaru pada periode laporan</caption>
           <thead>
             <tr>
-              <th>NO. TRANSAKSI</th>
-              <th>WAKTU</th>
-              <th>KASIR</th>
-              <th>ITEM</th>
-              <th>METODE</th>
-              <th>TOTAL</th>
+              <th scope="col">NO. TRANSAKSI</th>
+              <th scope="col">WAKTU</th>
+              <th scope="col">KASIR</th>
+              <th scope="col">ITEM</th>
+              <th scope="col">METODE</th>
+              <th scope="col">TOTAL</th>
             </tr>
           </thead>
           <tbody>

@@ -11,8 +11,9 @@ export default function MasukCard({ login }) {
     <form className="masuk-form" onSubmit={login.onSubmit}>
       <LoginKepala judul={login.judul} subjudul={login.subjudul} />
 
-      <input style={s.input} type="email" placeholder="Email" value={login.email}
-        onChange={e => login.setEmail(e.target.value)} required autoFocus />
+      <input style={s.input} type="email" placeholder="Email" aria-label="Alamat email"
+        name="email" autoComplete="email" inputMode="email"
+        value={login.email} onChange={e => login.setEmail(e.target.value)} required autoFocus />
       <PasswordField
         value={login.password}
         onChange={e => login.setPassword(e.target.value)}
@@ -20,8 +21,8 @@ export default function MasukCard({ login }) {
         setTampil={login.setShowPassword}
       />
 
-      {login.error && <p style={s.error}>{login.error}</p>}
-      {login.info && <p style={s.info}>{login.info}</p>}
+      {login.error && <p style={s.error} role="alert">{login.error}</p>}
+      {login.info && <p style={s.info} role="status">{login.info}</p>}
 
       <button style={s.button} type="submit" disabled={login.loading}>
         {login.loading ? 'Memproses...' : login.tombol}

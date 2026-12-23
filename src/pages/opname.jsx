@@ -49,13 +49,14 @@ export default function Opname({ products, setProducts, notify }) {
       </div>
       <div className="card table-card">
         <table>
+          <caption className="sr-only">Daftar stok opname: stok sistem, stok fisik, dan selisih</caption>
           <thead>
             <tr>
-              <th>BARANG</th>
-              <th>STOK SISTEM</th>
-              <th>STOK FISIK</th>
-              <th>SELISIH</th>
-              <th>KETERANGAN</th>
+              <th scope="col">BARANG</th>
+              <th scope="col">STOK SISTEM</th>
+              <th scope="col">STOK FISIK</th>
+              <th scope="col">SELISIH</th>
+              <th scope="col">KETERANGAN</th>
             </tr>
           </thead>
           <tbody>

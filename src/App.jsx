@@ -76,6 +76,9 @@ export default function App({ user }) {
 
   return (
     <div className="shell">
+      <a className="lewati-konten" href="#konten">
+        Lewati ke konten utama
+      </a>
       <Sidebar
         drawer={drawer}
         tutupDrawer={() => setDrawer(false)}
@@ -88,7 +91,7 @@ export default function App({ user }) {
         kePengaturan={() => setView('pengaturan')}
       />
       {drawer && <div className="drawer-back" onClick={() => setDrawer(false)} aria-hidden="true" />}
-      <main>
+      <main id="konten" tabIndex={-1}>
         <Header
           drawer={drawer}
           setDrawer={setDrawer}

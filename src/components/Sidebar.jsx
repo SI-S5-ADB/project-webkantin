@@ -48,13 +48,15 @@ export default function Sidebar({
             return (
               <button
                 key={n.id}
+                type="button"
                 onClick={() => {
                   setView(n.id)
                   tutupDrawer()
                 }}
                 className={view === n.id ? 'active' : ''}
+                aria-current={view === n.id ? 'page' : undefined}
               >
-                <Icon size={19} />
+                <Icon size={19} aria-hidden="true" />
                 {n.text}
                 {n.id === 'incoming' && masuk.data.length > 0 && <em>{masuk.data.length}</em>}
               </button>

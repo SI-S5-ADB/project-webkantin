@@ -134,13 +134,14 @@ export default function Expenses({ notify }) {
           </div>
         </div>
         <table>
+          <caption className="sr-only">Daftar biaya operasional</caption>
           <thead>
             <tr>
-              <th>TANGGAL</th>
-              <th>KETERANGAN</th>
-              <th>DICATAT OLEH</th>
-              <th>NOMINAL</th>
-              <th></th>
+              <th scope="col">TANGGAL</th>
+              <th scope="col">KETERANGAN</th>
+              <th scope="col">DICATAT OLEH</th>
+              <th scope="col">NOMINAL</th>
+              <th scope="col"></th>
             </tr>
           </thead>
           <tbody>

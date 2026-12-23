@@ -147,12 +147,13 @@ export default function Pengguna({ notify, saya, daftar }) {
       {daftar.error && <p style={{ color: 'var(--peringatan)' }}>Gagal memuat pengguna: {daftar.error}</p>}
       <div className="card table-card">
         <table className="tabel-akun">
+          <caption className="sr-only">Daftar akun pengguna beserta peran dan tindakan</caption>
           <thead>
             <tr>
-              <th>NAMA</th>
-              <th>EMAIL</th>
-              <th>PERAN</th>
-              <th>TINDAKAN</th>
+              <th scope="col">NAMA</th>
+              <th scope="col">EMAIL</th>
+              <th scope="col">PERAN</th>
+              <th scope="col">TINDAKAN</th>
             </tr>
           </thead>
           <tbody>

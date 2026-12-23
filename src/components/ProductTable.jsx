@@ -89,15 +89,16 @@ export default function ProductTable({ products, query, bukaEdit }) {
   return (
     <div className="card table-card">
       <table>
+          <caption className="sr-only">Daftar barang beserta stok dan harga</caption>
         <thead>
           <tr>
-            <th>BARANG</th>
-            <th>KATEGORI</th>
-            <th>HARGA MODAL</th>
-            <th>HARGA JUAL</th>
-            <th>STOK</th>
-            <th>STATUS</th>
-            <th></th>
+            <th scope="col">BARANG</th>
+            <th scope="col">KATEGORI</th>
+            <th scope="col">HARGA MODAL</th>
+            <th scope="col">HARGA JUAL</th>
+            <th scope="col">STOK</th>
+            <th scope="col">STATUS</th>
+            <th scope="col"></th>
           </tr>
         </thead>
         <tbody>

@@ -129,13 +129,14 @@ export default function Incoming({ products, setProducts, notify, masuk }) {
         </div>
         {masuk.error && <p style={{ color: 'var(--peringatan)', padding: '0 14px' }}>Gagal memuat: {masuk.error}</p>}
         <table>
+          <caption className="sr-only">Riwayat barang masuk</caption>
           <thead>
             <tr>
-              <th>WAKTU</th>
-              <th>BARANG</th>
-              <th>JUMLAH</th>
-              <th>HARGA BELI</th>
-              <th></th>
+              <th scope="col">WAKTU</th>
+              <th scope="col">BARANG</th>
+              <th scope="col">JUMLAH</th>
+              <th scope="col">HARGA BELI</th>
+              <th scope="col"></th>
             </tr>
           </thead>
           <tbody>
