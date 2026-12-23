@@ -3,6 +3,8 @@ import { format, Foto, pendekKode } from '../ui'
 import { METODE_BAYAR } from '../metode'
 import { hanyaAktif } from '../barang'
 import KartuBarang from '../components/KartuBarang'
+import Struk from '../components/Struk'
+import { useToko } from '../hooks/usePengaturan'
 import {
   ShoppingBag,
   Search,
@@ -22,12 +24,14 @@ const LABEL_PENDEK = { tunai: 'Tunai', qris: 'QRIS', transfer: 'Transfer', kartu
 const METODE = METODE_BAYAR.map(id => ({ id, label: LABEL_PENDEK[id] }))
 
 export default function POS({ products, cart, search, setSearch, addCart, changeQty, setCart, total, complete, notify }) {
+  const toko = useToko()
   const [paid, setPaid] = useState(''), // kosong sampai kasir mengetik
     [metode, setMetode] = useState('tunai'),
     [cat, setCat] = useState('Semua'),
     [scanKamera, setScanKamera] = useState(false),
     [sheet, setSheet] = useState(false),
-    [batas, setBatas] = useState(24)
+    [batas, setBatas] = useState(24),
+    [struk, setStruk] = useState(null)
 
   // Barang nonaktif tidak boleh muncul di Kasir, termasuk lewat scan barcode.
   const produkAktif = useMemo(() => hanyaAktif(products), [products])
@@ -110,10 +114,11 @@ export default function POS({ products, cart, search, setSearch, addCart, change
 
   const bayar = async () => {
     if (!cart.length || !cukup) return
-    const berhasil = await complete(tunai ? uang : total, metode)
-    if (berhasil) {
+    const hasil = await complete(tunai ? uang : total, metode)
+    if (hasil) {
       setPaid('')
       setSheet(false)
+      setStruk(hasil)
     }
   }
 
@@ -327,6 +332,7 @@ export default function POS({ products, cart, search, setSearch, addCart, change
           Lihat keranjang <ChevronRight size={16} />
         </button>
       </div>
+      {struk && <Struk trx={struk} toko={toko.data || {}} onTutup={() => setStruk(null)} />}
       {scanKamera && (
         <Suspense fallback={<div className="scan-loading">Menyiapkan kamera...</div>}>
           <ScanKamera close={() => setScanKamera(false)} onKode={pindai} />

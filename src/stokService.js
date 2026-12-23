@@ -54,6 +54,21 @@ export async function simpanPenjualan(keranjang, bayar, metode = 'tunai') {
   })
   const ringkasanRef = doc(db, 'ringkasanHarian', kunciHari(sekarang))
 
+  const struk = {
+    id: trxRef.id,
+    waktu: sekarang,
+    kasir: auth?.currentUser?.email || '',
+    metode: caraBayar,
+    total,
+    bayar: diterima,
+    kembalian: diterima - total,
+    items: keranjang.map(i => ({
+      nama: i.name || i.nama || '',
+      qty: i.qty,
+      hargaJual: i.sell ?? i.hargaJual ?? 0,
+    })),
+  }
+
   await tulis(async tx => {
     const snaps = await Promise.all(refs.map(r => tx.get(r)))
     snaps.forEach((snap, idx) => {
@@ -92,6 +107,9 @@ export async function simpanPenjualan(keranjang, bayar, metode = 'tunai') {
       { merge: true }
     )
   })
+
+  // Data untuk struk (waktu & id transaksi yang baru dibuat).
+  return struk
 }
 
 // Barang masuk: tambah stok + catat riwayat

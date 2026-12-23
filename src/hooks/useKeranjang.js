@@ -33,14 +33,15 @@ export function useKeranjang({ setProducts, notify }) {
 
   const total = useMemo(() => cart.reduce((s, x) => s + (x.sell ?? x.hargaJual ?? 0) * x.qty, 0), [cart])
 
-  // Mengembalikan true bila transaksi tersimpan (dipakai POS untuk reset form).
+  // Mengembalikan data struk bila transaksi tersimpan, atau false bila gagal.
   const complete = useCallback(async (paid, metode = 'tunai') => {
     if (!cart.length) {
       notify('Pilih barang terlebih dahulu')
       return false
     }
+    let struk
     try {
-      await simpanPenjualan(cart, paid, metode)
+      struk = await simpanPenjualan(cart, paid, metode)
     } catch (err) {
       console.error('Gagal menyimpan transaksi:', err)
       notify('Gagal menyimpan transaksi: ' + err.message)
@@ -57,7 +58,7 @@ export function useKeranjang({ setProducts, notify }) {
     )
     setCart([])
     notify('Transaksi berhasil disimpan dan stok diperbarui')
-    return true
+    return struk
   }, [cart, notify, setProducts])
 
   return { cart, setCart, addCart, changeQty, total, complete }
