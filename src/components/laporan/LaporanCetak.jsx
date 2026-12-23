@@ -49,6 +49,31 @@ export default function LaporanCetak({ lap, onTutup }) {
   const [logo, setLogo] = useState('')
   const [logoGagal, setLogoGagal] = useState(false)
   const logoSrc = useRef('')
+  const panel = useRef(null)
+
+  // Pratinjau adalah dialog: fokus pindah ke dalamnya saat dibuka dan kembali
+  // ke tombol "Unduh PDF" saat ditutup.
+  useEffect(() => {
+    const asal = document.activeElement
+    panel.current?.querySelector('.cetak-cetak')?.focus()
+    return () => asal?.focus?.()
+  }, [])
+
+  // Tab berputar di dalam dialog selama pratinjau terbuka.
+  const jebakFokus = e => {
+    if (e.key !== 'Tab') return
+    const fokus = panel.current?.querySelectorAll('button, [href], input, select, textarea')
+    if (!fokus || !fokus.length) return
+    const pertama = fokus[0]
+    const terakhir = fokus[fokus.length - 1]
+    if (e.shiftKey && document.activeElement === pertama) {
+      e.preventDefault()
+      terakhir.focus()
+    } else if (!e.shiftKey && document.activeElement === terakhir) {
+      e.preventDefault()
+      pertama.focus()
+    }
+  }
 
   useEffect(() => {
     const asal = document.body.style.overflow
@@ -102,7 +127,14 @@ export default function LaporanCetak({ lap, onTutup }) {
   }
 
   const isi = (
-    <div className="cetak-lapisan" role="dialog" aria-modal="true" aria-label="Pratinjau laporan siap cetak">
+    <div
+      className="cetak-lapisan"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Pratinjau laporan siap cetak"
+      ref={panel}
+      onKeyDown={jebakFokus}
+    >
       <div className="cetak-bar">
         <p>
           Pratinjau A4. Di dialog cetak pilih <b>Simpan sebagai PDF</b> (atau printer bila ada).

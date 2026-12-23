@@ -442,3 +442,37 @@ header h1{font-size:18px;font-weight:600;letter-spacing:-.3px;white-space:nowrap
 .galat-aksi{display:flex;gap:8px;margin-top:14px}
 .pita-offline{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));z-index:120;display:flex;align-items:center;gap:8px;padding:9px 14px;border-radius:999px;background:#8e1b1b;color:#fff;font:600 12px 'DM Sans',sans-serif;box-shadow:0 6px 20px #0003;max-width:calc(100vw - 24px)}
 @media print{.pita-offline,.galat-render{display:none!important}}
+
+/* ---- Aksesibilitas: konten khusus pembaca layar, lompat ke konten, fokus ---- */
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.lewati-konten{position:fixed;left:12px;top:-60px;z-index:200;padding:10px 14px;border-radius:9px;background:#fff;color:var(--merah-tua);font-weight:700;border:1px solid var(--line);box-shadow:0 6px 18px #0002}
+/* Tanpa transisi: tautan lompat harus langsung tampak begitu difokuskan */
+.lewati-konten:focus,.lewati-konten:focus-visible{top:12px}
+/* Cincin fokus seragam untuk semua kontrol yang dijangkau keyboard */
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{outline:3px solid #b91c1c;outline-offset:2px}
+main:focus-visible{outline:none}
+/* Angka statistik: nilai, bukan heading */
+.stat .stat-value{font:700 18px 'Plus Jakarta Sans',sans-serif;color:var(--ink);margin:5px 0;letter-spacing:-.3px}
+
+/* Area sentuh: perangkat sentuh butuh target >=44px (WCAG 2.5.5/Apple HIG) */
+@media (pointer: coarse){
+  .header-actions .date,.role-badge,.bell,.mobile-menu,.sidebar nav button{min-height:44px}
+  .date,.bell,.role-badge{min-width:44px}
+  .chips button,.period button,.metode button,.ghost,.primary,.scan,.pay,.unduh-tombol,.dp-sel,.dp-nav{min-height:44px}
+  .chips button{min-width:44px}
+  .card-head button,.card-head .link,.clear,.sheet-x{min-width:44px;min-height:44px}
+  .qty button,.remove,.edit-btn,.modal-x,.sandi-eye{min-width:44px;min-height:44px}
+  /* Empat tombol metode bayar jadi 2x2 di layar sentuh: tiap tombol >=44px */
+  .metode{grid-template-columns:repeat(2,1fr)}
+  .search input{height:46px}
+  /* Form di halaman Pengguna & modal: tinggi kontrol mengikuti jari, bukan tetikus */
+  select,input[type=text],input[type=email],input[type=password],input[type=number],input[type=date],input[type=search],textarea{min-height:44px}
+  .lewati-konten{min-height:44px;display:flex;align-items:center}
+}
+
+/* Hormati preferensi "kurangi gerakan" */
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;scroll-behavior:auto!important}
+}
+
+@media print{.lewati-konten{display:none!important}}

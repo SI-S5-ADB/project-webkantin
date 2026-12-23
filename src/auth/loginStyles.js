@@ -18,5 +18,5 @@ export const s = {
     fontSize: 15, fontWeight: 600, cursor: 'pointer',
   },
   linkRow: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, fontSize: 13 },
-  link: { background: 'none', border: 0, padding: 0, color: 'var(--merah-tua)', fontSize: 13, fontWeight: 600, cursor: 'pointer', textAlign: 'left' },
+  link: { background: 'none', border: 0, padding: '10px 2px', minHeight: 44, display: 'inline-flex', alignItems: 'center', color: 'var(--merah-tua)', fontSize: 13, fontWeight: 600, cursor: 'pointer', textAlign: 'left' },
 }

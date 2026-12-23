@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight, Check } from 'lucide-react'
 
 // Kalender popup ringan (tanpa pustaka tambahan): bahasa Indonesia, minggu
@@ -14,7 +14,15 @@ const kunci = d => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`
 
 export default function DatePicker({ nilai, pilih, close }) {
   const hariIni = awalHari(new Date())
+  const pop = useRef(null)
   const [tampil, setTampil] = useState(() => new Date(nilai.getFullYear(), nilai.getMonth(), 1))
+
+  // Fokus pindah ke kalender saat dibuka, dan kembali ke tombol tanggal saat
+  // ditutup — supaya pengguna keyboard tidak "kehilangan" posisinya.
+  useEffect(() => {
+    pop.current?.querySelector('.dp-sel.dipilih, .dp-sel.ini, .dp-nav')?.focus()
+    return () => document.querySelector('button.date')?.focus()
+  }, [])
 
   // Escape dan klik di luar menutup popup
   useEffect(() => {
@@ -60,7 +68,7 @@ export default function DatePicker({ nilai, pilih, close }) {
   }
 
   return (
-    <div className="dp-pop" role="dialog" aria-label="Pilih tanggal">
+    <div className="dp-pop" role="dialog" aria-label="Pilih tanggal" ref={pop}>
       <div className="dp-head">
         <button type="button" className="dp-nav" onClick={() => geser(-1)} disabled={!bisaMundur} aria-label="Bulan sebelumnya">
           <ChevronLeft size={16} />
@@ -73,7 +81,7 @@ export default function DatePicker({ nilai, pilih, close }) {
         </button>
       </div>
 
-      <div className="dp-hari">
+      <div className="dp-hari" aria-hidden="true">
         {HARI.map(h => (
           <span key={h}>{h}</span>
         ))}
@@ -91,6 +99,9 @@ export default function DatePicker({ nilai, pilih, close }) {
                 (kunci(d) === kunci(nilai) ? ' dipilih' : '')
               }
               disabled={d > hariIni}
+              aria-label={`${d.getDate()} ${BULAN[d.getMonth()]} ${d.getFullYear()}`}
+              aria-pressed={kunci(d) === kunci(nilai)}
+              aria-current={kunci(d) === kunci(hariIni) ? 'date' : undefined}
               onClick={() => ambil(d)}
             >
               {d.getDate()}
