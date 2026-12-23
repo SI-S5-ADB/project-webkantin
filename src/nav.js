@@ -9,11 +9,13 @@ import {
   WalletCards,
   UsersRound,
   Settings,
+  History,
 } from 'lucide-react'
 
 export const nav = [
   { id: 'dashboard', text: 'Dashboard', icon: LayoutDashboard },
   { id: 'pos', text: 'Kasir / Transaksi', icon: ShoppingBag },
+  { id: 'riwayat', text: 'Riwayat Transaksi', icon: History },
   { id: 'products', text: 'Data Barang', icon: Boxes },
   { id: 'incoming', text: 'Barang Masuk', icon: PackagePlus },
   { id: 'opname', text: 'Stok Opname', icon: ClipboardCheck },

@@ -6,6 +6,7 @@ import ErrorBoundary from './ErrorBoundary'
 
 const Dashboard = lazy(() => import('../pages/dashboard'))
 const POS = lazy(() => import('../pages/pos'))
+const Riwayat = lazy(() => import('../pages/riwayat'))
 const Products = lazy(() => import('../pages/products'))
 const Incoming = lazy(() => import('../pages/incoming'))
 const Opname = lazy(() => import('../pages/opname'))
@@ -60,6 +61,7 @@ export default function Halaman({
             notify={notify}
           />
         )}
+        {view === 'riwayat' && boleh(role, 'riwayat') && <Riwayat role={role} />}
         {view === 'products' && boleh(role, 'products') && (
           <Products products={products} setProducts={setProducts} notify={notify} />
         )}

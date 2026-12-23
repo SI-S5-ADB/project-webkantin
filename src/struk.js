@@ -21,7 +21,7 @@ export function pageCss(lebarMm) {
 }
 
 // Baris teks struk. `lebar` = jumlah karakter per baris (58mm ~ 32, 80mm ~ 42).
-export function strukTeks({ toko = {}, trx = {}, lebar = 32 }) {
+export function strukTeks({ toko = {}, trx = {}, lebar = 32, salinan = false }) {
   const garis = '-'.repeat(lebar)
   const baris = []
   const kiriKanan = (kiri, kanan) => {
@@ -34,6 +34,7 @@ export function strukTeks({ toko = {}, trx = {}, lebar = 32 }) {
   baris.push(namaToko(toko))
   if (toko.alamat) baris.push(toko.alamat)
   if (toko.telepon) baris.push('Telp. ' + toko.telepon)
+  if (salinan) baris.push('*** SALINAN ***')
   baris.push(garis)
   baris.push(`${tanggalStruk(trx.waktu)} ${jam(trx.waktu)}`)
   baris.push(`Kasir: ${trx.kasir || '-'}`)

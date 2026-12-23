@@ -11,7 +11,7 @@ const rp = n => 'Rp ' + new Intl.NumberFormat('id-ID').format(Math.round(Number(
 const jam = d =>
   d ? `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}` : '-'
 
-export default function Struk({ trx, toko = {}, onTutup }) {
+export default function Struk({ trx, toko = {}, onTutup, salinan = false }) {
   const [lebar, setLebar] = useState('58')
   const [info, setInfo] = useState('')
   const panel = useRef(null)
@@ -47,7 +47,7 @@ export default function Struk({ trx, toko = {}, onTutup }) {
   }
 
   const bagikan = async () => {
-    const teks = strukTeks({ toko: t, trx, lebar: lebar === '58' ? 32 : 42 })
+    const teks = strukTeks({ toko: t, trx, lebar: lebar === '58' ? 32 : 42, salinan })
     try {
       if (navigator.share) {
         await navigator.share({ title: `Struk ${namaToko(t)}`, text: teks })
@@ -62,10 +62,12 @@ export default function Struk({ trx, toko = {}, onTutup }) {
   }
 
   const isi = (
-    <div className="struk-lapisan" role="dialog" aria-modal="true" aria-label="Struk transaksi" ref={panel}>
+    <div className="struk-lapisan" role="dialog" aria-modal="true" aria-label={salinan ? 'Salinan struk transaksi' : 'Struk transaksi'} ref={panel}>
       <div className="struk-bar">
         <p>
-          Transaksi tersimpan. Cetak struk atau bagikan sebagai teks.{' '}
+          {salinan
+            ? 'Salinan struk transaksi. Cetak atau bagikan sebagai teks.'
+            : 'Transaksi tersimpan. Cetak struk atau bagikan sebagai teks.'}{' '}
           {info && <b role="status">{info}</b>}
         </p>
         <div className="struk-aksi">
@@ -102,6 +104,7 @@ export default function Struk({ trx, toko = {}, onTutup }) {
           <h2 className="struk-toko">{namaToko(t)}</h2>
           {t.alamat && <p className="struk-kecil">{t.alamat}</p>}
           {t.telepon && <p className="struk-kecil">Telp. {t.telepon}</p>}
+          {salinan && <p className="struk-kecil struk-terima">*** SALINAN ***</p>}
           <p className="struk-garis" aria-hidden="true" />
           <p className="struk-kecil">
             {tanggalStruk(trx.waktu)} · {jam(trx.waktu)}
