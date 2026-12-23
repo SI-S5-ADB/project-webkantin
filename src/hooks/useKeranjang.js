@@ -2,12 +2,13 @@
 // transaksi lewat stokService (serverTimestamp tetap di sana).
 import { useCallback, useMemo, useState } from 'react'
 import { simpanPenjualan } from '../stokService'
+import { barangAktif } from '../barang'
 
 export function useKeranjang({ setProducts, notify }) {
   const [cart, setCart] = useState([])
 
   const addCart = useCallback(p => {
-    if (p.aktif === false) return notify('Barang sudah dinonaktifkan')
+    if (!barangAktif(p)) return notify('Barang sudah dinonaktifkan')
     const stock = p.stock ?? p.stok ?? 0
     if (stock <= 0) return notify('Stok barang sudah habis')
     setCart(c => {

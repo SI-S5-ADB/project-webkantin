@@ -7,6 +7,7 @@ import ProductForm from '../components/ProductForm'
 import { useProdukForm } from '../hooks/useProdukForm'
 import { useToko } from '../hooks/usePengaturan'
 import { setBarangAktif } from '../stokService'
+import { barangAktif } from '../barang'
 
 // Kamera (dan pustaka pemindainya) baru dimuat saat tombol scan diklik.
 const ScanKamera = lazy(() => import('../ScanKamera'))
@@ -26,7 +27,7 @@ export default function Products({ products, setProducts, notify }) {
   const f = useProdukForm({ products, setProducts, notify, minStandar })
 
   const jumlah = useMemo(() => {
-    const nonaktif = products.filter(p => p.aktif === false).length
+    const nonaktif = products.filter(p => !barangAktif(p)).length
     return { semua: products.length, aktif: products.length - nonaktif, nonaktif }
   }, [products])
 

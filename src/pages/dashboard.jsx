@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { useRingkasan, useTransaksiTerbaru, awalPeriode, kunciTanggal, kelompokRingkasan, produkTerlaris, ringkas, waktuRelatif, kodeTrx } from '../laporan'
 import { format, Foto, Stat, dibanding } from '../ui'
+import { hanyaAktif } from '../barang'
 import {
   ChevronDown,
   TrendingUp,
@@ -20,9 +21,7 @@ export default function Dashboard({ products, setView, tanggal }) {
   const terbaru = useTransaksiTerbaru(dari, 20)
   const low = useMemo(
     () =>
-      products
-        .filter(p => p.aktif !== false)
-        .filter(p => (p.stock ?? p.stok ?? 0) <= (p.min ?? p.batasMinimal ?? 0)),
+      hanyaAktif(products).filter(p => (p.stock ?? p.stok ?? 0) <= (p.min ?? p.batasMinimal ?? 0)),
     [products]
   )
 

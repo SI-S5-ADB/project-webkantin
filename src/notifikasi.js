@@ -7,6 +7,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { collection, getDocs, limit, query, where } from 'firebase/firestore'
 import { db } from './db'
+import { hanyaAktif } from './barang'
 
 const stokDari = p => p.stock ?? p.stok ?? 0
 const minDari = p => p.min ?? p.batasMinimal ?? 0
@@ -86,9 +87,9 @@ export function usePengawasNotif({ aktif, products, pengguna }) {
     if (!aktif || products.length === 0) return
     const peta = new Map()
     // Barang nonaktif tidak dipantau: kalau stoknya menipis, itu bukan tugas kasir.
-    products
-      .filter(p => p.aktif !== false)
-      .forEach(p => peta.set(p.id, { nama: p.name || p.nama || p.id, stok: stokDari(p), min: minDari(p) }))
+    hanyaAktif(products).forEach(p =>
+      peta.set(p.id, { nama: p.name || p.nama || p.id, stok: stokDari(p), min: minDari(p) })
+    )
 
     if (!acuanStok.current) {
       acuanStok.current = peta // snapshot pertama = acuan, tidak berbunyi

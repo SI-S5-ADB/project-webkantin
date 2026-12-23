@@ -1,6 +1,7 @@
 import { lazy, Suspense, useState, useEffect, useMemo, useRef, useCallback } from 'react'
 import { format, Foto, pendekKode } from '../ui'
 import { METODE_BAYAR } from '../metode'
+import { hanyaAktif } from '../barang'
 import KartuBarang from '../components/KartuBarang'
 import {
   ShoppingBag,
@@ -29,7 +30,7 @@ export default function POS({ products, cart, search, setSearch, addCart, change
     [batas, setBatas] = useState(24)
 
   // Barang nonaktif tidak boleh muncul di Kasir, termasuk lewat scan barcode.
-  const produkAktif = useMemo(() => products.filter(p => p.aktif !== false), [products])
+  const produkAktif = useMemo(() => hanyaAktif(products), [products])
 
   // REV-007: scanner USB bertindak seperti keyboard (mengetik kode lalu Enter).
   const produkDariKode = useCallback(
