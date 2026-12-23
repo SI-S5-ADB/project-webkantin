@@ -63,7 +63,21 @@ describe('susunLaporan (harian)', () => {
     expect(metode.Tunai.total).toBe(45000)
     expect(metode.QRIS.jumlah).toBe(1)
     expect(metode.QRIS.total).toBe(35000)
+    expect(metode['Kartu Debit/Kredit']).toBeUndefined()
     expect(lap.totalMetode).toBe(80000)
+  })
+
+  it('tetap menampilkan metode kartu lama bila ada transaksi bernilai > 0', () => {
+    const lapKartu = susunLaporan({
+      ...dasar,
+      transaksi: [
+        ...dasar.transaksi,
+        { id: 'd1e2f3a4', waktu: new Date(2026, 11, 22, 11, 0), kasir: 'kasir@biber.test', items: [{ qty: 1 }], metode: 'kartu', total: 15000 },
+      ],
+    })
+    const metode = Object.fromEntries(lapKartu.metode.map(m => [m.metode, m]))
+    expect(metode['Kartu Debit/Kredit']).toEqual({ metode: 'Kartu Debit/Kredit', jumlah: 1, total: 15000 })
+    expect(lapKartu.totalMetode).toBe(95000)
   })
 
   it('mengisi identitas dan nama berkas', () => {

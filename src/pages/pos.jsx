@@ -1,6 +1,5 @@
 import { lazy, Suspense, useState, useEffect, useMemo, useRef, useCallback } from 'react'
 import { format, Foto, pendekKode } from '../ui'
-import { METODE_BAYAR } from '../metode'
 import { hanyaAktif } from '../barang'
 import KartuBarang from '../components/KartuBarang'
 import Struk from '../components/Struk'
@@ -19,9 +18,13 @@ import {
 // Kamera (dan pustaka pemindainya) baru dimuat saat tombol Scan barcode diklik.
 const ScanKamera = lazy(() => import('../ScanKamera'))
 
-// Sama dengan labelMetode di laporan, tapi label pendek untuk tombol kasir.
-const LABEL_PENDEK = { tunai: 'Tunai', qris: 'QRIS', transfer: 'Transfer', kartu: 'Kartu' }
-const METODE = METODE_BAYAR.map(id => ({ id, label: LABEL_PENDEK[id] }))
+// Opsi metode bayar di Kasir: Tunai, QRIS, Transfer (Kartu dihapus dari UI).
+// Pemetaan label "kartu" tetap dipertahankan di src/metode.js untuk data lama.
+const METODE = [
+  { id: 'tunai', label: 'Tunai' },
+  { id: 'qris', label: 'QRIS' },
+  { id: 'transfer', label: 'Transfer' },
+]
 
 export default function POS({ products, cart, search, setSearch, addCart, changeQty, setCart, total, complete, notify }) {
   const toko = useToko()
@@ -101,7 +104,7 @@ export default function POS({ products, cart, search, setSearch, addCart, change
 
   const uang = Number(paid) || 0
   const tunai = metode === 'tunai'
-  // Non-tunai dibayar pas (QRIS/transfer/kartu): tidak perlu uang diterima.
+  // Non-tunai dibayar pas (QRIS/transfer): tidak perlu uang diterima.
   const cukup = total > 0 && (tunai ? uang >= total : true)
 
   // Keranjang dikosongkan (atau transaksi selesai): uang diterima ikut kosong.
