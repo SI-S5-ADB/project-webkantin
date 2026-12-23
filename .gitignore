@@ -10,6 +10,9 @@ barang.json
 olahan.json
 masdat33.xlsx
 
+# Catatan akun/sandi lokal: jangan pernah masuk repo
+akun.md
+
 # Firestore CLI menyimpan cache deploy di sini (dibuat ulang tiap deploy)
 .firebase/
 
