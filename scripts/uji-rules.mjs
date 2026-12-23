@@ -184,6 +184,7 @@ uji('kasir ubah harga jual', 'DENY', 'kasir', 'update', f('barang/SKU-9999999'),
 uji('kasir ubah stok dan harga', 'DENY', 'kasir', 'update', f('barang/SKU-9999999'), { stok: 7, hargaJual: 1000 }, BARANG_LAMA)
 uji('kasir ubah stok jadi negatif', 'DENY', 'kasir', 'update', f('barang/SKU-9999999'), { stok: -1 }, BARANG_LAMA)
 uji('kasir ubah stok jadi teks', 'DENY', 'kasir', 'update', f('barang/SKU-9999999'), { stok: '10' }, BARANG_LAMA)
+uji('kasir naikkan stok', 'DENY', 'kasir', 'update', f('barang/SKU-9999999'), { stok: 20 }, BARANG_LAMA)
 uji('kasir tambah barang', 'DENY', 'kasir', 'create', f('barang/SKU-8888888'), BARANG_BARU)
 uji('kasir hapus barang', 'DENY', 'kasir', 'delete', f('barang/SKU-9999999'), null, BARANG_LAMA)
 
@@ -208,7 +209,10 @@ uji('menunggu baca akun orang lain', 'DENY', 'menunggu', 'get', f('users/uid-adm
 uji('menunggu simpan transaksi', 'DENY', 'menunggu', 'create', f('transaksi/t2'), TRANSAKSI_LAMA)
 uji('menunggu tulis toko', 'DENY', 'menunggu', 'update', f('pengaturan/toko'), { ...TOKO_LAMA, nama: 'X' }, TOKO_LAMA)
 uji('kasir simpan transaksi', 'ALLOW', 'kasir', 'create', f('transaksi/t1'), TRANSAKSI_LAMA)
-uji('operator simpan transaksi', 'ALLOW', 'operator', 'create', f('transaksi/t1'), TRANSAKSI_LAMA)
+uji('operator simpan transaksi', 'ALLOW', 'operator', 'create', f('transaksi/t1'), { ...TRANSAKSI_LAMA, kasir: 'operator@biber.test' })
+uji('kasir transaksi atas nama orang lain', 'DENY', 'kasir', 'create', f('transaksi/t1'), { ...TRANSAKSI_LAMA, kasir: 'admin@biber.test' })
+uji('kasir transaksi metode asing', 'DENY', 'kasir', 'create', f('transaksi/t1'), { ...TRANSAKSI_LAMA, metode: 'bonus' })
+uji('kasir transaksi kembalian tidak cocok', 'DENY', 'kasir', 'create', f('transaksi/t1'), { ...TRANSAKSI_LAMA, kembalian: 5000 })
 uji('menunggu simpan transaksi', 'DENY', 'menunggu', 'create', f('transaksi/t1'), TRANSAKSI_LAMA)
 uji('kasir transaksi total negatif', 'DENY', 'kasir', 'create', f('transaksi/t1'), { ...TRANSAKSI_LAMA, total: -5000 })
 uji('kasir transaksi bayar kurang', 'DENY', 'kasir', 'create', f('transaksi/t1'), { ...TRANSAKSI_LAMA, bayar: 1000, kembalian: -9000 })
@@ -249,6 +253,9 @@ uji('kasir tambah omzet', 'ALLOW', 'kasir', 'update', f('ringkasanHarian/2026-12
 uji('kasir ubah kunci asing', 'DENY', 'kasir', 'update', f('ringkasanHarian/2026-12-22'), { total: 5 }, RINGKASAN_LAMA)
 uji('kasir omzet jadi teks', 'DENY', 'kasir', 'update', f('ringkasanHarian/2026-12-22'), { omzet: '20000' }, RINGKASAN_LAMA)
 uji('operator tambah operasional', 'ALLOW', 'operator', 'update', f('ringkasanHarian/2026-12-22'), { operasional: 50000 }, RINGKASAN_LAMA)
+uji('kasir turunkan omzet', 'DENY', 'kasir', 'update', f('ringkasanHarian/2026-12-22'), { omzet: 5000 }, RINGKASAN_LAMA)
+uji('kasir pindahkan tanggal rekap', 'DENY', 'kasir', 'update', f('ringkasanHarian/2026-12-22'), { tanggal: '2026-12-23', omzet: 12000 }, RINGKASAN_LAMA)
+uji('kasir turunkan jumlah transaksi', 'DENY', 'kasir', 'update', f('ringkasanHarian/2026-12-22'), { transaksi: 0, omzet: 12000 }, RINGKASAN_LAMA)
 
 // ---- PENGATURAN TOKO ----
 uji('kasir baca toko', 'ALLOW', 'kasir', 'get', f('pengaturan/toko'))
@@ -263,6 +270,8 @@ uji('admin nama toko kosong', 'DENY', 'admin', 'update', f('pengaturan/toko'), {
 // ---- PENGATURAN KATEGORI ----
 uji('kasir baca kategori', 'ALLOW', 'kasir', 'get', f('pengaturan/kategori'))
 uji('operator tambah kategori', 'ALLOW', 'operator', 'update', f('pengaturan/kategori'), { daftar: ['Snack', 'Minuman'] }, KATEGORI_LAMA)
+uji('operator buat kategori pertama', 'ALLOW', 'operator', 'create', f('pengaturan/kategori'), { daftar: ['Snack'] })
+uji('kasir buat kategori pertama', 'DENY', 'kasir', 'create', f('pengaturan/kategori'), { daftar: ['Snack'] })
 uji('kasir tambah kategori', 'DENY', 'kasir', 'update', f('pengaturan/kategori'), { daftar: ['Snack', 'Minuman'] }, KATEGORI_LAMA)
 uji('admin tambah kunci asing', 'DENY', 'admin', 'update', f('pengaturan/kategori'), { daftar: ['Snack'], lain: 1 }, KATEGORI_LAMA)
 

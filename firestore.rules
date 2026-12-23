@@ -80,11 +80,13 @@ service cloud.firestore {
     match /barang/{kode} {
       allow read: if staf();
       allow create: if operatorAtauAdmin() && barangValid();
-      // Kasir: hanya field stok, dan hasil akhirnya angka >= 0
+      // Kasir: hanya field stok, stok hanya boleh TURUN (penjualan), dan
+      // hasil akhirnya angka >= 0 — supaya stok tidak bisa digelembungkan.
       allow update: if (operatorAtauAdmin() && barangValid())
         || (peranSaya() == 'kasir'
           && kunciBaru().hasOnly(['stok'])
-          && angkaMin(request.resource.data.stok));
+          && angkaMin(request.resource.data.stok)
+          && request.resource.data.stok <= resource.data.stok);
       allow delete: if operatorAtauAdmin();
     }
 
@@ -96,16 +98,21 @@ service cloud.firestore {
         && angkaMin(d.bayar)
         && angkaMin(d.kembalian)
         && d.bayar >= d.total
+        && d.kembalian == d.bayar - d.total
         && d.items is list
         && d.items.size() > 0
         && d.items.size() <= 200
         && d.waktu is timestamp
-        && teks(d.metode, 20)
+        && d.metode in ['tunai', 'qris', 'transfer', 'kartu']
         && teksOpsional(d, 'kasir', 120);
     }
     match /transaksi/{id} {
       allow read: if staf();
-      allow create: if staf() && transaksiValid();
+      // Kasir tidak boleh mencatat transaksi atas nama pengguna lain.
+      allow create: if staf()
+        && transaksiValid()
+        && (!('kasir' in request.resource.data)
+          || request.resource.data.kasir == request.auth.token.email);
       allow update, delete: if admin();
     }
 
@@ -164,19 +171,35 @@ service cloud.firestore {
     match /ringkasanHarian/{tanggal} {
       allow read: if staf();
       allow create: if staf() && ringkasanValid();
+      // Angka rekap hanya boleh NAIK dalam satu hari (dan tanggal tidak boleh
+      // dipindah), supaya kasir tidak bisa menurunkan omzet/HPP yang sudah
+      // tercatat. Operasional tetap boleh turun karena penghapusan pengeluaran.
       allow update: if staf()
         && kunciBaru().hasOnly(['tanggal', 'omzet', 'hpp', 'transaksi', 'item', 'jam', 'produk', 'operasional'])
+        && request.resource.data.tanggal == resource.data.tanggal
+        && request.resource.data.omzet >= resource.data.omzet
+        && request.resource.data.hpp >= resource.data.hpp
+        && request.resource.data.transaksi >= resource.data.transaksi
+        && request.resource.data.item >= resource.data.item
         && ringkasanValid();
     }
 
     // ---- pengaturan ----
     match /pengaturan/kategori {
       allow read: if staf();
-      allow write: if operatorAtauAdmin()
+      // create dipisah dari update: pada create tidak ada dokumen lama, jadi
+      // aturan memeriksa kunci dokumen baru (bukan diff).
+      allow create: if operatorAtauAdmin()
+        && request.resource.data.keys().hasOnly(['daftar'])
+        && request.resource.data.daftar is list
+        && request.resource.data.daftar.size() > 0
+        && request.resource.data.daftar.size() <= 100;
+      allow update: if operatorAtauAdmin()
         && kunciBaru().hasOnly(['daftar'])
         && request.resource.data.daftar is list
         && request.resource.data.daftar.size() > 0
         && request.resource.data.daftar.size() <= 100;
+      allow delete: if admin();
     }
     function tokoValid() {
       let d = request.resource.data;
