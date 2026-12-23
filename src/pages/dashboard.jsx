@@ -18,7 +18,13 @@ export default function Dashboard({ products, setView, tanggal }) {
   const dari = useMemo(() => awalPeriode('mingguan', hari), [sampai])
   const ring = useRingkasan(dari)
   const terbaru = useTransaksiTerbaru(dari, 20)
-  const low = products.filter(p => (p.stock ?? p.stok ?? 0) <= (p.min ?? p.batasMinimal ?? 0))
+  const low = useMemo(
+    () =>
+      products
+        .filter(p => p.aktif !== false)
+        .filter(p => (p.stock ?? p.stok ?? 0) <= (p.min ?? p.batasMinimal ?? 0)),
+    [products]
+  )
 
   const data = useMemo(() => ring.data.filter(d => d.tanggal <= sampai), [ring.data, sampai])
   const harian = useMemo(() => kelompokRingkasan(data, 'mingguan', dari), [data, dari])

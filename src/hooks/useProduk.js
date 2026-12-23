@@ -33,6 +33,7 @@ export function useProduk(user) {
             sell: item.hargaJual ?? item.sell ?? 0,
             stock: item.stok ?? item.stock ?? 0,
             min: item.batasMinimal ?? item.min ?? 0,
+            aktif: item.aktif !== false,
             unit: item.unit || 'pcs',
             barcode: item.barcode || '',
             color: item.color || meta.color,

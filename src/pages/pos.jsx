@@ -28,18 +28,21 @@ export default function POS({ products, cart, search, setSearch, addCart, change
     [sheet, setSheet] = useState(false),
     [batas, setBatas] = useState(24)
 
+  // Barang nonaktif tidak boleh muncul di Kasir, termasuk lewat scan barcode.
+  const produkAktif = useMemo(() => products.filter(p => p.aktif !== false), [products])
+
   // REV-007: scanner USB bertindak seperti keyboard (mengetik kode lalu Enter).
   const produkDariKode = useCallback(
     kode => {
       const c = String(kode || '').trim().toLowerCase()
       if (!c) return null
       return (
-        products.find(
+        produkAktif.find(
           x => String(x.barcode || '').toLowerCase() === c || String(x.kode || x.id).toLowerCase() === c
         ) || null
       )
     },
-    [products]
+    [produkAktif]
   )
 
   const pindai = useCallback(
@@ -86,10 +89,10 @@ export default function POS({ products, cart, search, setSearch, addCart, change
 
   const categories = useMemo(() => {
     const list = ['Semua']
-    const cats = new Set(products.map(p => p.category || p.kategori).filter(Boolean))
+    const cats = new Set(produkAktif.map(p => p.category || p.kategori).filter(Boolean))
     cats.forEach(c => list.push(c))
     return list
-  }, [products])
+  }, [produkAktif])
 
   const uang = Number(paid) || 0
   const tunai = metode === 'tunai'
@@ -129,14 +132,14 @@ export default function POS({ products, cart, search, setSearch, addCart, change
   // pertama dan ditambah saat discroll atau lewat tombol "Muat lebih banyak".
   const list = useMemo(
     () =>
-      products.filter(p => {
+      produkAktif.filter(p => {
         const pCat = p.category || p.kategori
         const pName = (p.name || p.nama || '').toLowerCase()
         const matchesCat = cat === 'Semua' || pCat === cat
         const matchesSearch = pName.includes(search.toLowerCase())
         return matchesCat && matchesSearch
       }),
-    [products, cat, search]
+    [produkAktif, cat, search]
   )
   const tampil = useMemo(() => list.slice(0, batas), [list, batas])
   const adaLagi = list.length > tampil.length

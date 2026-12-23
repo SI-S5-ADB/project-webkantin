@@ -1,18 +1,21 @@
 // Tabel daftar barang. Baris dibungkus memo dan dirender bertahap (24 pertama)
 // supaya 136 baris tidak dibuat sekaligus; pencarian tetap memakai seluruh data.
+// Barang nonaktif tetap tampil di sini (bertanda "Nonaktif") supaya bisa
+// diaktifkan lagi; Kasir & scan barcode yang menyaringnya.
 import { memo, useEffect, useMemo, useRef, useState } from 'react'
-import { Pencil } from 'lucide-react'
+import { Pencil, Power } from 'lucide-react'
 import { format, Foto } from '../ui'
 
 const AWAL = 24
 const TAMBAH = 24
 
-const BarisBarang = memo(function BarisBarang({ produk, onEdit }) {
+const BarisBarang = memo(function BarisBarang({ produk, onEdit, gantiAktif }) {
   const p = produk
   const stock = p.stock ?? p.stok ?? 0
   const min = p.min ?? p.batasMinimal ?? 0
+  const nonaktif = p.aktif === false
   return (
-    <tr className="row-click" onClick={() => onEdit(p)}>
+    <tr className={'row-click' + (nonaktif ? ' baris-nonaktif' : '')} onClick={() => onEdit(p)}>
       <td>
         <div className="table-prod">
           <div className="prod-icon" style={{ position: 'relative', overflow: 'hidden', background: p.color }}>
@@ -37,41 +40,65 @@ const BarisBarang = memo(function BarisBarang({ produk, onEdit }) {
         <b>{stock}</b> / min {min}
       </td>
       <td>
-        <span className={stock <= min ? 'status low' : 'status'}>
-          {stock <= min ? 'Menipis' : 'Tersedia'}
-        </span>
+        {nonaktif ? (
+          <span className="status nonaktif">Nonaktif</span>
+        ) : (
+          <span className={stock <= min ? 'status low' : 'status'}>
+            {stock <= min ? 'Menipis' : 'Tersedia'}
+          </span>
+        )}
       </td>
       <td>
-        <button
-          className="edit-btn"
-          title="Edit barang"
-          onClick={e => {
-            e.stopPropagation()
-            onEdit(p)
-          }}
-        >
-          <Pencil size={15} />
-        </button>
+        <div className="aksi-baris">
+          <button
+            className="edit-btn"
+            title="Edit barang"
+            aria-label={`Edit ${p.name || p.nama}`}
+            onClick={e => {
+              e.stopPropagation()
+              onEdit(p)
+            }}
+          >
+            <Pencil size={15} />
+          </button>
+          <button
+            className="edit-btn"
+            title={nonaktif ? 'Aktifkan barang' : 'Nonaktifkan barang'}
+            aria-label={`${nonaktif ? 'Aktifkan' : 'Nonaktifkan'} ${p.name || p.nama}`}
+            onClick={e => {
+              e.stopPropagation()
+              gantiAktif(p)
+            }}
+          >
+            <Power size={15} />
+          </button>
+        </div>
       </td>
     </tr>
   )
 })
 
-export default function ProductTable({ products, query, bukaEdit }) {
+export default function ProductTable({ products, query, filter = 'semua', bukaEdit, gantiAktif }) {
   const [batas, setBatas] = useState(AWAL)
   const ujung = useRef(null)
 
-  // Pencarian mencakup seluruh data; pemotongan hanya untuk render.
+  // Pencarian & filter mencakup seluruh data; pemotongan hanya untuk render.
   const hasil = useMemo(
-    () => products.filter(p => (p.name || p.nama || '').toLowerCase().includes(query.toLowerCase())),
-    [products, query]
+    () =>
+      products.filter(p => {
+        const cocokNama = (p.name || p.nama || '').toLowerCase().includes(query.toLowerCase())
+        const cocokStatus =
+          filter === 'semua' || (filter === 'aktif' ? p.aktif !== false : p.aktif === false)
+        return cocokNama && cocokStatus
+      }),
+    [products, query, filter]
   )
   const tampil = useMemo(() => hasil.slice(0, batas), [hasil, batas])
   const adaLagi = hasil.length > tampil.length
 
   useEffect(() => {
     setBatas(AWAL)
-  }, [query])
+  }, [query, filter])
 
   // Muat lagi otomatis saat ujung daftar terlihat.
   useEffect(() => {
@@ -89,7 +116,7 @@ export default function ProductTable({ products, query, bukaEdit }) {
   return (
     <div className="card table-card">
       <table>
-          <caption className="sr-only">Daftar barang beserta stok dan harga</caption>
+        <caption className="sr-only">Daftar barang beserta stok dan harga</caption>
         <thead>
           <tr>
             <th scope="col">BARANG</th>
@@ -98,12 +125,12 @@ export default function ProductTable({ products, query, bukaEdit }) {
             <th scope="col">HARGA JUAL</th>
             <th scope="col">STOK</th>
             <th scope="col">STATUS</th>
-            <th scope="col"></th>
+            <th scope="col">TINDAKAN</th>
           </tr>
         </thead>
         <tbody>
           {tampil.map(p => (
-            <BarisBarang key={p.id} produk={p} onEdit={bukaEdit} />
+            <BarisBarang key={p.id} produk={p} onEdit={bukaEdit} gantiAktif={gantiAktif} />
           ))}
         </tbody>
       </table>

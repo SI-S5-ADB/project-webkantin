@@ -185,6 +185,9 @@ uji('kasir ubah stok dan harga', 'DENY', 'kasir', 'update', f('barang/SKU-999999
 uji('kasir ubah stok jadi negatif', 'DENY', 'kasir', 'update', f('barang/SKU-9999999'), { stok: -1 }, BARANG_LAMA)
 uji('kasir ubah stok jadi teks', 'DENY', 'kasir', 'update', f('barang/SKU-9999999'), { stok: '10' }, BARANG_LAMA)
 uji('kasir naikkan stok', 'DENY', 'kasir', 'update', f('barang/SKU-9999999'), { stok: 20 }, BARANG_LAMA)
+uji('operator nonaktifkan barang', 'ALLOW', 'operator', 'update', f('barang/SKU-9999999'), { aktif: false }, BARANG_LAMA)
+uji('kasir nonaktifkan barang', 'DENY', 'kasir', 'update', f('barang/SKU-9999999'), { aktif: false }, BARANG_LAMA)
+uji('operator aktif bukan boolean', 'DENY', 'operator', 'update', f('barang/SKU-9999999'), { aktif: 'tidak' }, BARANG_LAMA)
 uji('kasir tambah barang', 'DENY', 'kasir', 'create', f('barang/SKU-8888888'), BARANG_BARU)
 uji('kasir hapus barang', 'DENY', 'kasir', 'delete', f('barang/SKU-9999999'), null, BARANG_LAMA)
 

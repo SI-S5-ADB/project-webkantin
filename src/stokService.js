@@ -260,3 +260,14 @@ export async function simpanEditBarang(kode, data) {
     tx.update(ref, { ...data, updatedAt: serverTimestamp() })
   })
 }
+
+// Nonaktifkan/aktifkan barang tanpa menghapus dokumennya: transaksi lama tetap
+// utuh, dan barang nonaktif dilewati Kasir, scan barcode, serta notifikasi stok.
+export async function setBarangAktif(kode, aktif) {
+  await tulis(async tx => {
+    const ref = doc(db, 'barang', kode)
+    const snap = await tx.get(ref)
+    if (!snap.exists()) throw new Error('Barang tidak ditemukan')
+    tx.update(ref, { aktif: !!aktif, updatedAt: serverTimestamp() })
+  })
+}

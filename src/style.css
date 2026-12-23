@@ -476,3 +476,15 @@ main:focus-visible{outline:none}
 }
 
 @media print{.lewati-konten{display:none!important}}
+
+/* ---- Data Barang: filter status & barang nonaktif ---- */
+.filter-bar{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.filter-bar .ghost{display:inline-flex;align-items:center;gap:6px}
+.filter-bar .ghost.terpilih{background:var(--merah-lembut);border-color:var(--merah-garis);color:var(--merah-tua);font-weight:700}
+.filter-jumlah{font-size:10px;font-weight:700;color:var(--muted);background:#f1f3f0;border-radius:999px;padding:1px 6px}
+.filter-bar .terpilih .filter-jumlah{background:#fff;color:var(--merah-tua)}
+.status.nonaktif{color:#6b7280;background:#f3f4f6}
+.baris-nonaktif td{color:#98a0aa}
+.baris-nonaktif .table-prod b{color:#6b7280;font-weight:600}
+.aksi-baris{display:flex;gap:4px}
+.aksi-baris .edit-btn{width:32px;height:32px;align-items:center;justify-content:center}
