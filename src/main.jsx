@@ -3,7 +3,7 @@
 import { Suspense, lazy, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { getRedirectResult, onAuthStateChanged } from 'firebase/auth'
-import { auth } from './firebase'
+import { auth, isFirebaseConfigured } from './firebase'
 import Login from './Login'
 import ErrorBoundary from './components/ErrorBoundary'
 import { catatPenggunaGoogle, pesanGalatGoogle } from './auth/pesan'
@@ -16,6 +16,7 @@ function Root() {
   const [galatMasuk, setGalatMasuk] = useState('')
 
   useEffect(() => {
+    if (!auth) return
     const unsub = onAuthStateChanged(auth, u => setUser(u))
     return unsub
   }, [])
@@ -27,6 +28,7 @@ function Root() {
   // __/auth/iframe + gapi yang, kalau dijalankan langsung, menambah TBT dan
   // menunda LCP halaman login.
   useEffect(() => {
+    if (!auth) return
     const jalan = () =>
       getRedirectResult(auth)
         .then(hasil => {
@@ -44,6 +46,18 @@ function Root() {
   // Form masuk digambar langsung tanpa menunggu inisialisasi Firebase Auth:
   // kalau ternyata ada sesi tersimpan, onAuthStateChanged mengisi `user` dan App
   // (lazy) menggantikan form ini. Ini memangkas LCP ~2 detik.
+  if (!isFirebaseConfigured) {
+    return (
+      <div className="galat-render" role="alert">
+        <h2>Konfigurasi Firebase belum diisi</h2>
+        <p>
+          Build ini tidak membawa kredensial Firebase (VITE_FIREBASE_API_KEY, AUTH_DOMAIN, PROJECT_ID,
+          APP_ID). Isi berkas <code>.env</code> untuk build lokal atau repository secrets untuk CI,
+          lalu build ulang.
+        </p>
+      </div>
+    )
+  }
   if (!user) {
     return (
       <ErrorBoundary onPulih={() => window.location.reload()}>

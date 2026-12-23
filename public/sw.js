@@ -2,7 +2,7 @@
 // - Navigasi: jaringan dulu (supaya versi terbaru menang), fallback ke cache.
 // - Aset ber-hash (/assets/**), font, dan gambar: cache dulu.
 // Versi cache dinaikkan setiap kali strategi berubah agar cache lama dibuang.
-const VERSI = 'biber-v2'
+const VERSI = 'biber-v3'
 const SHELL = ['/', '/index.html', '/manifest.webmanifest', '/img/logo-biber.jpg', '/img/icon-192.png']
 
 // Hanya respons utuh yang boleh masuk cache. Respons 206 (Range request, dipakai

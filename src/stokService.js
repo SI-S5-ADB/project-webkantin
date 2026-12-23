@@ -1,6 +1,6 @@
 import { db } from './db'
 import { collection, doc, runTransaction, increment, serverTimestamp, setDoc } from 'firebase/firestore'
-import { getAuth } from 'firebase/auth'
+import { auth } from './firebase'
 
 const pad = n => String(n).padStart(2, '0')
 const kunciHari = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
@@ -65,7 +65,7 @@ export async function simpanPenjualan(keranjang, bayar, metode = 'tunai') {
     tx.set(trxRef, {
       waktu: serverTimestamp(),
       metode: caraBayar,
-      kasir: getAuth().currentUser?.email || '',
+      kasir: auth?.currentUser?.email || '',
       total,
       bayar: diterima,
       kembalian: diterima - total,
@@ -181,7 +181,7 @@ export async function simpanPengeluaran({ tanggal, keterangan, nominal }) {
       tanggal,
       keterangan,
       nominal: nilai,
-      dibuatOleh: getAuth().currentUser?.email || '',
+      dibuatOleh: auth?.currentUser?.email || '',
       waktu: serverTimestamp(),
     })
     ubahRingkasan(tx, tanggal, nilai)
